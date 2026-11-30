@@ -95,6 +95,7 @@ INSERT INTO seed_ids (key) VALUES
   ('groupe.calmes'),
   ('groupe.lina-nora'),
   ('groupe.nuit'),
+  ('groupe.bande'),
   ('plan.souper-cafe'),
   ('plan.marche-parc'),
   ('plan.cinema');
@@ -452,6 +453,26 @@ BEGIN
   VALUES (pg_temp.seed_id('groupe.nuit'), 'Hugo et Nora', pg_temp.seed_id('nora'));
   INSERT INTO public.group_members (group_id, user_id)
   VALUES (pg_temp.seed_id('groupe.nuit'), pg_temp.seed_id('hugo'));
+  INSERT INTO public.groups (id, name, created_by)
+  VALUES (pg_temp.seed_id('groupe.bande'), 'Toute la bande', pg_temp.seed_id('ali'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('sam'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('maya'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('leo'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('nora'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('zoe'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('felix'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('jade'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('hugo'));
+  INSERT INTO public.group_members (group_id, user_id)
+  VALUES (pg_temp.seed_id('groupe.bande'), pg_temp.seed_id('lina'));
 
   -- ─── Plans : proposés et acceptés par les fonctions de l'app ──────────────────────────
   PERFORM pg_temp.seed_as(pg_temp.seed_id('ali'));

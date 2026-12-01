@@ -6,6 +6,7 @@ import {
   ICS_MAX_BLOCKS,
   ICS_MAX_BYTES,
   ICS_MAX_EVENTS,
+  ICS_MAX_RAW_EVENTS,
   type ImportedBlock,
   type IcsPreview,
   parseIcs,
@@ -374,14 +375,14 @@ describe("parseIcs : fuseaux et heures", () => {
 });
 
 describe("parseIcs : limites et fichiers invalides", () => {
-  it("refuse un fichier de plus de 1 Mo", () => {
+  it("refuse un fichier de plus de 5 Mo", () => {
     const big = ics(["SUMMARY:A", "DTSTART:20270301T090000", "DURATION:PT1H"]).replace(
       "PRODID",
       `X-PAD:${"a".repeat(ICS_MAX_BYTES)}\r\nPRODID`,
     );
     expect(parseIcs(big, { today: TODAY })).toEqual({
       ok: false,
-      error: "Le fichier est trop gros (1 Mo au maximum).",
+      error: "Le fichier est trop gros (5 Mo au maximum).",
     });
   });
 
@@ -406,6 +407,75 @@ describe("parseIcs : limites et fichiers invalides", () => {
     const r = parseIcs(ics(...many), { today: TODAY });
     expect(r).toMatchObject({ ok: false });
     if (!r.ok) expect(r.error).toMatch(/trop d'événements/);
+  });
+
+  it("export Google avec tout l'historique : les vieux événements ne comptent pas", () => {
+    // 1500 événements passés (plus que la limite de 1000) + un cours de la session.
+    const old = Array.from({ length: 1500 }, (_, i) => {
+      const day = new Date(Date.UTC(2022, 0, 1 + (i % 900))).toISOString().slice(0, 10);
+      return [`SUMMARY:Vieux ${i}`, `DTSTART:${day.replace(/-/g, "")}T150000Z`, "DURATION:PT1H"];
+    });
+    const r = parseIcs(
+      ics(...old, [
+        "SUMMARY:Philo",
+        "DTSTART;TZID=America/Toronto:20270118T100000",
+        "DTEND;TZID=America/Toronto:20270118T120000",
+        "RRULE:FREQ=WEEKLY;UNTIL=20270208T150000Z",
+      ]),
+      { today: TODAY },
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.eventCount).toBe(1501);
+    expect(r.value.blocks.map(sum)).toEqual(["j1 2027-01-18→2027-02-08 10:00-12:00 Philo"]);
+    expect(r.value.warnings).toContain(
+      "Les occurrences passées ou dans plus d'un an ne sont pas importées.",
+    );
+  });
+
+  it("écarte les répétitions finies depuis longtemps, garde celles qui continuent", () => {
+    const p = preview(
+      ics(
+        // Session d'automne 2021 : finie.
+        [
+          "SUMMARY:Ancien cours",
+          "DTSTART;TZID=America/Toronto:20210830T080000",
+          "DTEND;TZID=America/Toronto:20210830T100000",
+          "RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20211217T045959Z;BYDAY=MO",
+        ],
+        // Gym depuis 2021, sans fin.
+        [
+          "SUMMARY:Gym",
+          "DTSTART;TZID=America/Toronto:20210105T070000",
+          "DTEND;TZID=America/Toronto:20210105T080000",
+          "RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=TU",
+        ],
+        // Occurrence déplacée en 2021 (exception) : écartée.
+        [
+          "RECURRENCE-ID;TZID=America/Toronto:20210112T070000",
+          "SUMMARY:Gym",
+          "DTSTART;TZID=America/Toronto:20210113T070000",
+          "DTEND;TZID=America/Toronto:20210113T080000",
+        ],
+        // Dans plus d'un an : écarté.
+        ["SUMMARY:Loin", "DTSTART:20290101T150000Z", "DURATION:PT1H"],
+      ),
+    );
+    expect(p.eventCount).toBe(4);
+    expect(p.blocks.map((b) => b.title)).toEqual(["Gym"]);
+  });
+
+  it("refuse un fichier avec vraiment trop d'événements, même passés", () => {
+    const many = Array.from({ length: ICS_MAX_RAW_EVENTS + 1 }, () => [
+      "SUMMARY:A",
+      "DTSTART:20200301T090000",
+      "DURATION:PT1H",
+    ]);
+    const r = parseIcs(ics(...many), { today: TODAY });
+    expect(r).toEqual({
+      ok: false,
+      error: `Le fichier contient trop d'événements (${ICS_MAX_RAW_EVENTS + 1}, au plus ${ICS_MAX_RAW_EVENTS}).`,
+    });
   });
 
   it("refuse un fichier qui donnerait plus de 300 blocs", () => {
@@ -467,20 +537,27 @@ describe("parseIcs : fichiers piégés (revue)", () => {
   const F = "END:VCALENDAR\r\n";
   const ev = (i: number, extra: string, start = "19700105T100000") =>
     `BEGIN:VEVENT\r\nUID:e${i}\r\nDTSTART;TZID=America/Toronto:${start}\r\nDTEND;TZID=America/Toronto:${start.slice(0, 9)}110000\r\nSUMMARY:Cours ${i}\r\n${extra}END:VEVENT\r\n`;
+  /**
+   * Temps maximal (ms). Large : les serveurs du CI sont parfois 3 à 4 fois plus lents qu'un
+   * ordinateur (1,3 s mesurée sur GitHub le 2026-11-30 pour environ 0,5 s ici). La vraie
+   * protection est le budget de travail (ICS_MAX_WORK) : un calcul complet de ces règles le
+   * dépasserait et le fichier serait refusé, ce que vérifient les `r.ok` ci-dessous.
+   */
+  const MAX_MS = 4000;
   const timed = (text: string) => {
     const t = performance.now();
     const r = parseIcs(text, { today: "2026-11-02" });
     return { r, ms: performance.now() - t };
   };
 
-  it("15 événements « tous les jours depuis 1970 » (2,4 Ko) : même résultat, en moins d'une seconde", () => {
+  it("15 événements « tous les jours depuis 1970 » (2,4 Ko) : même résultat, rapidement", () => {
     const text =
       H + Array.from({ length: 15 }, (_, i) => ev(i, "RRULE:FREQ=DAILY\r\n")).join("") + F;
     expect(text.length).toBeLessThan(3000);
     const { r, ms } = timed(text);
     // Avant : environ 7 s de calcul pour le même résultat (règles trop longues, ignorées).
     expect(r.ok && r.value.blocks.length).toBe(0);
-    expect(ms).toBeLessThan(1000);
+    expect(ms).toBeLessThan(MAX_MS);
   });
 
   it("un cours hebdomadaire commencé il y a des années est importé, sans tout recalculer", () => {
@@ -493,7 +570,7 @@ describe("parseIcs : fichiers piégés (revue)", () => {
     const { r, ms } = timed(text);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.blocks.length).toBeGreaterThan(0);
-    expect(ms).toBeLessThan(1000);
+    expect(ms).toBeLessThan(MAX_MS);
   });
 
   it("des dizaines de milliers de RDATE ou EXDATE sont refusées au lieu d'occuper le serveur", () => {

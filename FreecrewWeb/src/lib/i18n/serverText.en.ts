@@ -130,7 +130,7 @@ export const EN_TEXTS: Record<string, string> = {
   "La vérification n'a pas fonctionné. Réessaie.": "The check didn't work. Try again.",
   "Le calcul n'a pas fonctionné. Réessaie.": "The calculation didn't work. Try again.",
   "Le cours est manquant.": "The course is missing.",
-  "Le fichier est trop gros (1 Mo au maximum).": "The file is too big (1 MB maximum).",
+  "Le fichier est trop gros (5 Mo au maximum).": "The file is too big (5 MB maximum).",
   "Le fichier est vide.": "The file is empty.",
   "Le jour doit être entre aujourd'hui et dans un an.":
     "The day must be between today and a year from now.",
@@ -358,8 +358,9 @@ export const EN_PATTERNS: [RegExp, (...groups: string[]) => string][] = [
     (n) => `This calendar has too many events (at most ${n} over 8 weeks).`,
   ],
   [
-    /^Ce fichier donnerait (\d+) blocs \(au plus (\d+)\)\. Exporte seulement l'horaire de la session\.$/,
-    (a, b) => `This file would give ${a} blocks (at most ${b}). Export only the term's schedule.`,
+    /^Ce fichier donnerait (\d+) blocs \(au plus (\d+)\)\. Décoche des agendas ou garde seulement ton horaire\.$/,
+    (a, b) =>
+      `This file would give ${a} blocks (at most ${b}). Uncheck some calendars or keep only your schedule.`,
   ],
   [/^Choisis un lieu pour « (.+) »\.$/, (x) => `Choose a place for “${x}”.`],
   [
@@ -384,8 +385,13 @@ export const EN_PATTERNS: [RegExp, (...groups: string[]) => string][] = [
     (n) => `The file has too many occurrences within a year (more than ${n}).`,
   ],
   [
-    /^Le fichier contient trop d'événements \((\d+), au plus (\d+)\)\. Exporte seulement l'horaire de la session\.$/,
-    (a, b) => `The file has too many events (${a}, at most ${b}). Export only the term's schedule.`,
+    /^Le fichier contient trop d'événements d'ici un an \((\d+), au plus (\d+)\)\. Décoche des agendas ou garde seulement ton horaire\.$/,
+    (a, b) =>
+      `The file has too many events within a year (${a}, at most ${b}). Uncheck some calendars or keep only your schedule.`,
+  ],
+  [
+    /^Le fichier contient trop d'événements \((\d+), au plus (\d+)\)\.$/,
+    (a, b) => `The file has too many events (${a}, at most ${b}).`,
   ],
   [
     /^Le nom du cours est trop long \((\d+) caractères au maximum\)\.$/,

@@ -103,7 +103,8 @@ export const schedule = {
     days: "Jours",
     sessionStart: "Début de session",
     sessionEnd: "Fin de session",
-    sessionHint: "Le bloc revient chaque semaine entre ces deux dates (incluses), et plus du tout après.",
+    sessionHint:
+      "Le bloc revient chaque semaine entre ces deux dates (incluses), et plus du tout après.",
     overlaps: (list: string) =>
       `Chevauche ${list}. Tu peux enregistrer quand même (les deux comptent comme occupés).`,
     quoted: (title: string) => `« ${title} »`,
@@ -129,8 +130,20 @@ export const schedule = {
     importLong: " un horaire",
     title: "Importer ton horaire",
     home: "Maison",
-    chooseFile: "Choisis un fichier .ics.",
-    tooBig: "Le fichier est trop gros (1 Mo au maximum).",
+    chooseFile: "Choisis un fichier .ics ou .zip.",
+    tooBig: "Le fichier est trop gros (5 Mo au maximum).",
+    zipTooBig: "Ce .zip est trop gros (10 Mo au maximum).",
+    zipNotZip: "Ce .zip est illisible.",
+    zipNoCalendar: "Aucun agenda .ics dans ce .zip.",
+    zipCalendarTooBig: "Ce .zip contient trop d'agendas, ou un agenda de plus de 5 Mo.",
+    opening: "Ouverture du .zip…",
+    calendarsTitle: "Agendas trouvés dans le .zip",
+    calendarsHint:
+      "Coche ceux qui font partie de ton horaire. Ils sont importés ensemble, dans un seul aperçu.",
+    calendarEvents: (n: number) => `${n} événement${n > 1 ? "s" : ""}`,
+    emptyHidden: (n: number) =>
+      `${n} agenda${n > 1 ? "s" : ""} vide${n > 1 ? "s" : ""} caché${n > 1 ? "s" : ""}.`,
+    checkCalendar: "Coche au moins un agenda.",
     checkOne: "Coche au moins un bloc à importer.",
     searchAddress: (loc: string) => `Cherche l'adresse du nouveau lieu « ${loc} ».`,
     imported: (n: number) => `${n} bloc${n > 1 ? "s" : ""} importé${n > 1 ? "s" : ""}`,
@@ -146,8 +159,8 @@ export const schedule = {
     linkAfter: " : il se met à jour tout seul aussi.",
     fileQ: "Sinon, un fichier .ics",
     fileHint:
-      " : exporte ton horaire en fichier calendrier, puis choisis-le ici. C'est une copie : refais l'import si ton horaire change. Tu verras un aperçu avant que quoi que ce soit soit enregistré.",
-    fileLabel: "Fichier .ics (1 Mo au maximum)",
+      " : exporte ton horaire en fichier calendrier, puis choisis-le ici. Google Agenda donne un .zip : choisis-le tel quel. C'est une copie : refais l'import si ton horaire change. Tu verras un aperçu avant que quoi que ce soit soit enregistré.",
+    fileLabel: "Fichier .ics, ou .zip de Google Agenda (5 Mo au maximum)",
     pickFile: "Choisir un fichier",
     noFile: "Aucun fichier choisi",
     reading: "Lecture…",

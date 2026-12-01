@@ -191,7 +191,7 @@ export async function previewIcsImport(
   today: string,
 ): Promise<PreviewResult> {
   if (file.size > ICS_MAX_BYTES) {
-    return { ok: false, error: "Le fichier est trop gros (1 Mo au maximum)." };
+    return { ok: false, error: "Le fichier est trop gros (5 Mo au maximum)." };
   }
   if (file.size === 0) return { ok: false, error: "Le fichier est vide." };
   const parsed = parseIcs(await file.text(), { today });

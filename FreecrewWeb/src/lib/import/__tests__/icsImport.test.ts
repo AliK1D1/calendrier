@@ -113,7 +113,7 @@ describe("previewIcsImport : rien n'est écrit avant la confirmation", () => {
     const r = await previewIcsImport(
       store,
       {
-        size: 2_000_000,
+        size: 6_000_000,
         text: async () => {
           read = true;
           return "";
@@ -121,7 +121,7 @@ describe("previewIcsImport : rien n'est écrit avant la confirmation", () => {
       },
       TODAY,
     );
-    expect(r).toEqual({ ok: false, error: "Le fichier est trop gros (1 Mo au maximum)." });
+    expect(r).toEqual({ ok: false, error: "Le fichier est trop gros (5 Mo au maximum)." });
     expect(read).toBe(false);
     expect(calls).toEqual([]);
   });

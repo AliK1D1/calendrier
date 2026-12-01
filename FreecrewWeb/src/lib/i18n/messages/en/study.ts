@@ -73,6 +73,7 @@ export const study: typeof fr = {
     dueDate: "Due date",
     time: "Time",
     hours: "Estimated study hours",
+    hoursAssignment: "Estimated work hours",
     hoursPlaceholder: "I don't know",
     hoursHelp: "Leave empty if you don't know: we'll go by difficulty.",
     difficulty: "Difficulty",

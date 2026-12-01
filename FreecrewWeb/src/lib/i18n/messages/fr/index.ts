@@ -9,6 +9,7 @@ import { places } from "./places";
 import { onboarding } from "./onboarding";
 import { home } from "./home";
 import { profile } from "./profile";
+import { about } from "./about";
 
 /** Textes en français (Québec), la langue par défaut. Chaque domaine a son fichier. */
 export const fr = {
@@ -23,6 +24,7 @@ export const fr = {
   onboarding,
   home,
   profile,
+  about,
 };
 
 export type Messages = typeof fr;

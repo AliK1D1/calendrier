@@ -17,6 +17,7 @@ export const common: typeof fr = {
     study: "Study",
     places: "Places",
     profile: "Profile",
+    about: "About",
     onThisPage: "On this page",
   },
   language: {

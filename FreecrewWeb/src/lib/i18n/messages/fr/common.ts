@@ -17,6 +17,7 @@ export const common = {
     study: "Étude",
     places: "Lieux",
     profile: "Profil",
+    about: "À propos",
     onThisPage: "Sur cette page",
   },
   language: {

@@ -42,6 +42,9 @@ export default async function Accueil() {
       <div className="flex items-center justify-between gap-2">
         <LogoMark className="size-9" />
         <div className="flex items-center gap-1">
+          <Button asChild variant="ghost" size="sm" className="max-[380px]:hidden">
+            <Link href="/a-propos">{t.common.nav.about}</Link>
+          </Button>
           <LanguageSwitcher />
           <Button asChild variant="ghost" size="sm">
             <Link href="/connexion">{t.home.signIn}</Link>
@@ -105,6 +108,12 @@ export default async function Accueil() {
           ))}
         </ol>
       </section>
+
+      <footer className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm">
+        <Link href="/a-propos" className="hover:text-foreground underline-offset-4 hover:underline">
+          {t.common.nav.about}
+        </Link>
+      </footer>
     </main>
   );
 }
@@ -261,6 +270,12 @@ async function AccueilConnecte({ supabase, user }: { supabase: SupabaseClient; u
           <span className="break-all">
             {t.home.signedInAs} <strong>{user.email ?? t.home.user}</strong>
           </span>
+          <Link
+            href="/a-propos"
+            className="hover:text-foreground underline-offset-4 hover:underline"
+          >
+            {t.common.nav.about}
+          </Link>
           <form action="/auth/deconnexion" method="post">
             <Button type="submit" variant="ghost" size="sm">
               {t.home.signOut}

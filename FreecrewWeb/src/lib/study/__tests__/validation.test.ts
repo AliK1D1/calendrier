@@ -13,8 +13,14 @@ import {
 import { DEFAULT_STUDY_PREFERENCES } from "@/lib/scheduling/studyPlanner";
 import { zonedTime } from "@/lib/scheduling/time";
 
+import { formatClock } from "@/lib/scheduling/weeklyBlocks";
+
 import {
+  adjustStudyPrefsChoice,
   MAX_SESSIONS_PER_REQUEST,
+  SESSION_LENGTH_CHOICES,
+  STUDY_HOUR_CHOICES,
+  studyPrefsOptions,
   validateDeadlineForm,
   validateSessionInput,
   validateSessionList,
@@ -143,6 +149,68 @@ describe("validateStudyPreferencesForm", () => {
       min_session_minutes: 200,
     };
     expect(toStudyPreferences(bad)).toEqual(DEFAULT_STUDY_PREFERENCES);
+  });
+});
+
+describe("studyPrefsOptions / adjustStudyPrefsChoice (formulaire /profil)", () => {
+  const base = { minSession: 45, maxSession: 120, maxPerDay: 180, start: 480, end: 1320 };
+  const valid = (c: typeof base) =>
+    validateStudyPreferencesForm({
+      minSession: c.minSession,
+      maxSession: c.maxSession,
+      maxPerDay: c.maxPerDay,
+      breakMinutes: 15,
+      keepFreePercent: 30,
+      studyStart: formatClock(c.start),
+      studyEnd: formatClock(c.end),
+      eveCutoff: "21:00",
+    }).ok;
+
+  it("ne change rien à un réglage déjà valable", () => {
+    expect(adjustStudyPrefsChoice(base)).toEqual(base);
+  });
+
+  it("ajuste au lieu de bloquer : durée max, maximum par jour, fin des heures", () => {
+    expect(
+      adjustStudyPrefsChoice({ ...base, minSession: 120, maxSession: 60, maxPerDay: 90 }),
+    ).toEqual({ ...base, minSession: 120, maxSession: 120, maxPerDay: 120 });
+    // Fin « minuit » prise en haut de la liste (00:00) : repoussée après le début.
+    expect(adjustStudyPrefsChoice({ ...base, end: 0 }).end).toBe(540);
+    // Début trop tard pour une séance avant minuit : avancé, fin à minuit.
+    expect(adjustStudyPrefsChoice({ ...base, minSession: 120, start: 1380, end: 1440 })).toEqual({
+      ...base,
+      minSession: 120,
+      start: 1320,
+      end: 1440,
+    });
+  });
+
+  it("« minuit » n'apparaît qu'une fois : au début pour « De », à la fin pour « Jusqu'à »", () => {
+    const o = studyPrefsOptions(base);
+    expect(o.start).toContain(0);
+    expect(o.start).not.toContain(1440);
+    expect(o.end).not.toContain(0);
+    expect(o.end.at(-1)).toBe(1440);
+  });
+
+  it("tout choix proposé, une fois ajusté, est accepté à l'enregistrement", () => {
+    for (const minSession of SESSION_LENGTH_CHOICES.filter((m) => m <= 120)) {
+      for (const maxSession of SESSION_LENGTH_CHOICES) {
+        for (const maxPerDay of [60, 120, 600]) {
+          for (const start of STUDY_HOUR_CHOICES) {
+            for (const end of [0, 30, 600, 1320, 1440]) {
+              const c = adjustStudyPrefsChoice({ minSession, maxSession, maxPerDay, start, end });
+              expect(valid(c), JSON.stringify(c)).toBe(true);
+              const o = studyPrefsOptions(c);
+              expect(o.maxSession).toContain(c.maxSession);
+              expect(o.maxPerDay).toContain(c.maxPerDay);
+              expect(o.start).toContain(c.start);
+              expect(o.end).toContain(c.end);
+            }
+          }
+        }
+      }
+    }
   });
 });
 

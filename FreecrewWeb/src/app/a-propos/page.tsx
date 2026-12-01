@@ -6,7 +6,6 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { LogoMark } from "@/components/logo-mark";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/lib/i18n/server";
-import { contactEmail } from "@/lib/seo/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // La langue vient d'un témoin et le bouton du bas dépend de la session.
@@ -28,7 +27,6 @@ export default async function APropos() {
   const a = t.about;
   const supabase = await createSupabaseServerClient();
   const connecte = supabase ? Boolean((await supabase.auth.getUser()).data.user) : false;
-  const contact = contactEmail(process.env);
 
   return (
     <main className="grille-4 mx-auto min-h-dvh max-w-3xl content-start gap-y-10 px-4 pt-6 pb-16 sm:gap-y-12">
@@ -135,23 +133,6 @@ export default async function APropos() {
               </li>
             ))}
           </ul>
-          <div className="flex flex-col gap-1 border-t pt-3">
-            <h4 className="text-sm font-semibold">{a.deleteTitle}</h4>
-            <p className="text-muted-foreground text-sm">{a.deleteText}</p>
-            <p className="text-sm">
-              {contact ? (
-                <>
-                  {a.deleteContact}{" "}
-                  <a className="text-primary break-all underline" href={`mailto:${contact}`}>
-                    {contact}
-                  </a>
-                  .
-                </>
-              ) : (
-                a.deleteNoContact
-              )}
-            </p>
-          </div>
         </Bloc>
 
         <Bloc titre={a.limitsTitle} id="limites">

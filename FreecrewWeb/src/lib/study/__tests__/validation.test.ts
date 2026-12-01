@@ -193,6 +193,8 @@ describe("studyPrefsOptions / adjustStudyPrefsChoice (formulaire /profil)", () =
     expect(o.end.at(-1)).toBe(1440);
   });
 
+  // Parcourt toutes les combinaisons (des dizaines de milliers) : environ 5 s sur la CI quand
+  // tous les fichiers tournent en parallèle, d'où un délai plus long que les 5 s par défaut.
   it("tout choix proposé, une fois ajusté, est accepté à l'enregistrement", () => {
     for (const minSession of SESSION_LENGTH_CHOICES.filter((m) => m <= 120)) {
       for (const maxSession of SESSION_LENGTH_CHOICES) {
@@ -211,7 +213,7 @@ describe("studyPrefsOptions / adjustStudyPrefsChoice (formulaire /profil)", () =
         }
       }
     }
-  });
+  }, 30_000);
 });
 
 describe("validateSessionInput / validateSessionList", () => {

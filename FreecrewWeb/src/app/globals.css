@@ -261,6 +261,20 @@
   ::selection {
     @apply bg-primary/20;
   }
+  /* Listes déroulantes natives : nos <select> ont un fond transparent, et Chrome (Windows)
+     ouvre alors la liste sur fond blanc avec le texte clair hérité du mode sombre, donc
+     illisible. On donne aux options les couleurs des fenêtres flottantes du thème. */
+  select {
+    color-scheme: inherit;
+  }
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
+  }
   /* Tailwind 4 ne met plus la main sur les boutons : on la remet, c'est plus clair. */
   button:not(:disabled),
   [role="button"]:not(:disabled),

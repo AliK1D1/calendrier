@@ -6,7 +6,7 @@
 export const DEFAULT_SITE_URL = "https://calendrier-opal.vercel.app";
 
 /** Pages publiques montrées aux moteurs de recherche (le reste demande une connexion). */
-export const INDEXABLE_PATHS = ["/", "/inscription", "/connexion"] as const;
+export const INDEXABLE_PATHS = ["/", "/a-propos", "/inscription", "/connexion"] as const;
 
 /** Pages privées que les robots n'ont pas à visiter (elles renvoient vers /connexion). */
 export const PRIVATE_PATHS = [
@@ -65,4 +65,14 @@ export function googleVerification(env: Env): string | undefined {
   // On accepte aussi la balise complète collée telle quelle depuis Search Console.
   const balise = /content=["']([^"']+)["']/.exec(code);
   return balise ? balise[1] : code;
+}
+
+/**
+ * Courriel de contact montré sur /a-propos (pour demander la suppression d'un compte), ou
+ * undefined s'il n'est pas configuré ou pas plausible. Variable CONTACT_EMAIL.
+ */
+export function contactEmail(env: Env): string | undefined {
+  const brut = env.CONTACT_EMAIL?.trim();
+  if (!brut || brut.length > 254) return undefined;
+  return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(brut) ? brut : undefined;
 }

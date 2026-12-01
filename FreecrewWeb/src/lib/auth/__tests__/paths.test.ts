@@ -4,7 +4,7 @@ import { afterLoginPath, isApiPath, isPlausibleEmail, isPublicPath, safeNextPath
 
 describe("isPublicPath", () => {
   it("laisse passer l'accueil, /connexion, /inscription et /auth/*", () => {
-    for (const p of ["/", "/connexion", "/inscription", "/auth/callback", "/auth/deconnexion"]) {
+    for (const p of ["/", "/a-propos", "/connexion", "/inscription", "/auth/callback", "/auth/deconnexion"]) {
       expect(isPublicPath(p)).toBe(true);
     }
   });
@@ -17,6 +17,8 @@ describe("isPublicPath", () => {
       "/etude",
       "/connexions",
       "/inscriptions",
+      "/a-propos/x",
+      "/a-proposx",
       "/authx",
     ]) {
       expect(isPublicPath(p)).toBe(false);

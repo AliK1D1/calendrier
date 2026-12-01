@@ -123,6 +123,64 @@ export const SESSION_LENGTH_CHOICES = [30, 45, 60, 75, 90, 120, 150, 180, 240] a
 export const DAY_MAX_CHOICES = [60, 90, 120, 150, 180, 240, 300, 360, 480, 600] as const;
 export const BREAK_CHOICES = [0, 5, 10, 15, 20, 30, 45, 60] as const;
 export const KEEP_FREE_CHOICES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90] as const;
+/** Heures proposées pour les heures d'étude, aux 30 min (minutes depuis minuit, 1440 = minuit le soir). */
+export const STUDY_HOUR_CHOICES: readonly number[] = Array.from({ length: 49 }, (_, i) => i * 30);
+
+const MINUTES_PER_DAY = 1440;
+
+/** Valeurs choisies dans le formulaire des préférences d'étude (minutes depuis minuit). */
+export interface StudyPrefsChoice {
+  minSession: number;
+  maxSession: number;
+  maxPerDay: number;
+  /** Début des heures d'étude (0 à 1410). */
+  start: number;
+  /** Fin des heures d'étude (30 à 1440 ; 1440 = minuit le soir). */
+  end: number;
+}
+
+/** Plus petite valeur de `list` au moins égale à `floor` (sinon la plus grande). */
+const atLeast = (list: readonly number[], floor: number) =>
+  list.find((m) => m >= floor) ?? list[list.length - 1];
+
+/**
+ * Listes proposées dans /profil, sans les choix que la validation refuserait : durée max et
+ * maximum par jour au moins la durée min, début avant minuit (assez tôt pour une séance), fin
+ * au moins une séance après le début. « Minuit » n'apparaît donc qu'une fois dans chaque liste
+ * (au début pour « De », à la fin pour « Jusqu'à »).
+ */
+export function studyPrefsOptions(c: StudyPrefsChoice): {
+  maxSession: number[];
+  maxPerDay: number[];
+  start: number[];
+  end: number[];
+} {
+  return {
+    maxSession: SESSION_LENGTH_CHOICES.filter((m) => m >= c.minSession),
+    maxPerDay: DAY_MAX_CHOICES.filter((m) => m >= c.minSession),
+    start: STUDY_HOUR_CHOICES.filter((m) => m + c.minSession <= MINUTES_PER_DAY),
+    end: STUDY_HOUR_CHOICES.filter((m) => m - c.start >= c.minSession),
+  };
+}
+
+/**
+ * Ajuste les autres champs après un changement pour garder un réglage valable (au lieu de
+ * refuser à l'enregistrement) : durée max et maximum par jour remontés à la durée min, début
+ * avancé si la séance ne tient plus avant minuit, fin repoussée d'au moins une séance après le
+ * début. Les valeurs déjà valables ne bougent pas.
+ */
+export function adjustStudyPrefsChoice(c: StudyPrefsChoice): StudyPrefsChoice {
+  const o = studyPrefsOptions(c);
+  const maxSession =
+    c.maxSession >= c.minSession ? c.maxSession : atLeast(o.maxSession, c.minSession);
+  const maxPerDay = c.maxPerDay >= c.minSession ? c.maxPerDay : atLeast(o.maxPerDay, c.minSession);
+  const start = c.start + c.minSession <= MINUTES_PER_DAY ? c.start : o.start[o.start.length - 1];
+  const end =
+    c.end - start >= c.minSession && c.end <= MINUTES_PER_DAY
+      ? c.end
+      : atLeast(STUDY_HOUR_CHOICES, start + c.minSession);
+  return { minSession: c.minSession, maxSession, maxPerDay, start, end };
+}
 
 /**
  * Formulaire des préférences d'étude (/profil). Champs : `minSession`, `maxSession`,

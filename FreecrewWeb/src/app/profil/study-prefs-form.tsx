@@ -9,10 +9,13 @@ import { formatClockLocale, formatDuration } from "@/lib/i18n/format";
 import type { StudyPreferences } from "@/lib/scheduling/types";
 import { formatClock, parseClock } from "@/lib/scheduling/weeklyBlocks";
 import {
+  adjustStudyPrefsChoice,
   BREAK_CHOICES,
-  DAY_MAX_CHOICES,
   KEEP_FREE_CHOICES,
   SESSION_LENGTH_CHOICES,
+  STUDY_HOUR_CHOICES,
+  type StudyPrefsChoice,
+  studyPrefsOptions,
 } from "@/lib/study/validation";
 
 import { enregistrerPreferencesEtude } from "../etude/actions";
@@ -24,26 +27,36 @@ const SELECT =
 const withCurrent = (list: readonly number[], current: number) =>
   [...new Set([...list, current])].sort((a, b) => a - b);
 
-const HOURS = Array.from({ length: 49 }, (_, i) => i * 30);
+const HOURS = STUDY_HOUR_CHOICES;
 
 /** Préférences d'étude : durée des séances, maximum par jour, pause, heures, veille, soirées. */
 export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
   const { locale, t, tr } = useI18n();
   const ts = t.profile.study;
-  const [minSession, setMinSession] = useState(prefs.minSessionMinutes);
-  const [maxSession, setMaxSession] = useState(prefs.maxSessionMinutes);
-  const [maxPerDay, setMaxPerDay] = useState(prefs.maxStudyMinutesPerDay);
+  // Durées et heures d'étude liées entre elles : chaque changement réajuste les autres pour
+  // que le réglage reste valable (sinon l'enregistrement était refusé).
+  const [choice, setChoice] = useState<StudyPrefsChoice>(() =>
+    adjustStudyPrefsChoice({
+      minSession: prefs.minSessionMinutes,
+      maxSession: prefs.maxSessionMinutes,
+      maxPerDay: prefs.maxStudyMinutesPerDay,
+      start: parseClock(prefs.studyHours.start) ?? 8 * 60,
+      end: parseClock(prefs.studyHours.end) ?? 22 * 60,
+    }),
+  );
+  const update = (patch: Partial<StudyPrefsChoice>) =>
+    setChoice((c) => adjustStudyPrefsChoice({ ...c, ...patch }));
+  const { minSession, maxSession, maxPerDay } = choice;
+  const options = studyPrefsOptions(choice);
   const [breakMinutes, setBreak] = useState(prefs.breakMinutes);
-  const [studyStart, setStart] = useState(prefs.studyHours.start);
-  const [studyEnd, setEnd] = useState(prefs.studyHours.end);
   const [eveCutoff, setEve] = useState(prefs.eveCutoff ?? "");
   const [keepFree, setKeep] = useState(Math.round(prefs.keepFreeRatio * 100));
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const hourOptions = (current: string) =>
-    withCurrent(HOURS, parseClock(current) ?? 0).map((m) => (
-      <option key={m} value={formatClock(m)}>
+  const hourOptions = (list: readonly number[]) =>
+    list.map((m) => (
+      <option key={m} value={m}>
         {formatClockLocale(m, locale)}
       </option>
     ));
@@ -60,8 +73,8 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
             maxSession,
             maxPerDay,
             breakMinutes,
-            studyStart,
-            studyEnd,
+            studyStart: formatClock(choice.start),
+            studyEnd: formatClock(choice.end),
             eveCutoff,
             keepFreePercent: keepFree,
           });
@@ -76,7 +89,7 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
             id="seance-min"
             className={SELECT}
             value={minSession}
-            onChange={(e) => setMinSession(Number(e.target.value))}
+            onChange={(e) => update({ minSession: Number(e.target.value) })}
           >
             {withCurrent(
               SESSION_LENGTH_CHOICES.filter((m) => m <= 120),
@@ -94,9 +107,9 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
             id="seance-max"
             className={SELECT}
             value={maxSession}
-            onChange={(e) => setMaxSession(Number(e.target.value))}
+            onChange={(e) => update({ maxSession: Number(e.target.value) })}
           >
-            {withCurrent(SESSION_LENGTH_CHOICES, maxSession).map((m) => (
+            {withCurrent(options.maxSession, maxSession).map((m) => (
               <option key={m} value={m}>
                 {formatDuration(m, locale)}
               </option>
@@ -109,9 +122,9 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
             id="max-jour"
             className={SELECT}
             value={maxPerDay}
-            onChange={(e) => setMaxPerDay(Number(e.target.value))}
+            onChange={(e) => update({ maxPerDay: Number(e.target.value) })}
           >
-            {withCurrent(DAY_MAX_CHOICES, maxPerDay).map((m) => (
+            {withCurrent(options.maxPerDay, maxPerDay).map((m) => (
               <option key={m} value={m}>
                 {formatDuration(m, locale)}
               </option>
@@ -138,10 +151,10 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
           <select
             id="etude-debut"
             className={SELECT}
-            value={studyStart}
-            onChange={(e) => setStart(e.target.value)}
+            value={choice.start}
+            onChange={(e) => update({ start: Number(e.target.value) })}
           >
-            {hourOptions(studyStart)}
+            {hourOptions(withCurrent(options.start, choice.start))}
           </select>
         </div>
         <div className="flex flex-col gap-2">
@@ -149,10 +162,10 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
           <select
             id="etude-fin"
             className={SELECT}
-            value={studyEnd}
-            onChange={(e) => setEnd(e.target.value)}
+            value={choice.end}
+            onChange={(e) => update({ end: Number(e.target.value) })}
           >
-            {hourOptions(studyEnd)}
+            {hourOptions(withCurrent(options.end, choice.end))}
           </select>
         </div>
         <div className="flex flex-col gap-2">

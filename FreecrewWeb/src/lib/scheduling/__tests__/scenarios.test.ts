@@ -570,7 +570,11 @@ describe("S20 · proposer un plan : formulaire valide et erreurs", () => {
   });
 
   it.each([
-    ["moment passé", { date: day("lun"), start: "08:00" }, "Ce moment a déjà commencé ou est passé."],
+    [
+      "moment passé",
+      { date: day("lun"), start: "08:00" },
+      "Ce moment a déjà commencé ou est passé.",
+    ],
     ["trop court", { durationMinutes: 10 }, "Un plan dure de 15 minutes à 12 heures."],
     ["trop long", { durationMinutes: 13 * 60 }, "Un plan dure de 15 minutes à 12 heures."],
     ["passe minuit", { start: "23:00" }, "Un plan finit le même jour (au plus tard à minuit)."],
@@ -720,7 +724,7 @@ describe("S23 · import d'un horaire .ics", () => {
   });
 
   it("un fichier trop gros est refusé", () => {
-    const big = ICS_COURS.replace("Chimie générale", "x".repeat(1_100_000));
+    const big = ICS_COURS.replace("Chimie générale", "x".repeat(5_100_000));
     expect(parseIcs(big, { today }).ok).toBe(false);
   });
 });

@@ -23,6 +23,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Ne pas annoncer « X-Powered-By: Next.js » (aide un attaquant à cibler les failles connues).
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // Import .ics (5 Mo au plus, voir src/lib/import/limits.ts) + marge pour l'envoi.
+      bodySizeLimit: "6mb",
+    },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

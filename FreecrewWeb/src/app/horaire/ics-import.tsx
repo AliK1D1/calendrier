@@ -9,8 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { ArchiveCalendar, ArchiveError } from "@/lib/import/archive";
 import type { ImportedBlock, IcsPreview } from "@/lib/import/ics";
-import { ICS_MAX_BYTES } from "@/lib/import/limits";
+import { ICS_MAX_BYTES, ICS_MAX_ZIP_BYTES } from "@/lib/import/limits";
 import type { IcsConfirmInput, PlaceChoice } from "@/lib/import/icsImport";
 import { PLACE_NAME_MAX } from "@/lib/places/validation";
 import type { Weekday } from "@/lib/scheduling/weeklyBlocks";
@@ -22,6 +23,9 @@ import { formatClockLocale, formatDay, weekdayLong } from "@/lib/i18n/format";
 
 const SELECT =
   "border-input focus-visible:ring-ring/50 h-11 sm:h-10 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:ring-[3px] md:text-sm";
+
+/** Ouvre le module du .zip seulement quand on en choisit un (fflate reste hors de la page). */
+const loadArchive = () => import("@/lib/import/archive");
 
 /** Choix de lieu dans l'aperçu : « home », « place:<id> » ou « new » (+ recherche). */
 type Pick =
@@ -110,6 +114,46 @@ function ImportFlow({
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Export Google (.zip) : agendas trouvés et agendas cochés (par nom de fichier).
+  const [calendars, setCalendars] = useState<ArchiveCalendar[] | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [opening, setOpening] = useState(false);
+  const pickToken = useRef(0);
+
+  const zipErrors: Record<ArchiveError, string> = {
+    notZip: ti.zipNotZip,
+    noCalendar: ti.zipNoCalendar,
+    tooBig: ti.zipCalendarTooBig,
+  };
+
+  async function pickFile(f: File | null) {
+    const token = ++pickToken.current;
+    setError(null);
+    setFile(f);
+    setCalendars(null);
+    setOpening(false);
+    if (!f || !(/\.zip$/i.test(f.name) || /zip/i.test(f.type))) return;
+    if (f.size > ICS_MAX_ZIP_BYTES) {
+      setError(ti.zipTooBig);
+      return;
+    }
+    setOpening(true);
+    try {
+      const [{ readCalendarArchive }, buffer] = await Promise.all([loadArchive(), f.arrayBuffer()]);
+      const r = readCalendarArchive(new Uint8Array(buffer));
+      if (token !== pickToken.current) return;
+      if (!r.ok) {
+        setError(zipErrors[r.error]);
+        return;
+      }
+      setCalendars(r.calendars);
+      setChosen(new Set(r.calendars.filter((c) => c.eventCount > 0).map((c) => c.fileName)));
+    } catch {
+      if (token === pickToken.current) setError(ti.zipNotZip);
+    } finally {
+      if (token === pickToken.current) setOpening(false);
+    }
+  }
 
   const homeName = places.find((p) => p.id === homeId)?.name ?? ti.home;
 
@@ -126,18 +170,35 @@ function ImportFlow({
     return homeId ? { value: `place:${homeId}` } : { value: "home" };
   }
 
-  function loadPreview() {
+  async function loadPreview() {
     setError(null);
     if (!file) {
       setError(ti.chooseFile);
       return;
     }
-    if (file.size > ICS_MAX_BYTES) {
+    let toSend = file;
+    if (calendars) {
+      // .zip de Google : les agendas cochés, assemblés en un seul fichier.
+      const picked = calendars.filter((c) => chosen.has(c.fileName));
+      if (picked.length === 0) {
+        setError(ti.checkCalendar);
+        return;
+      }
+      const { combineCalendars } = await loadArchive();
+      toSend = new File([combineCalendars(picked.map((c) => c.text))], "google-agenda.ics", {
+        type: "text/calendar",
+      });
+    } else if (/\.zip$/i.test(file.name) || /zip/i.test(file.type)) {
+      // .zip illisible (l'erreur est déjà affichée) ou encore en ouverture.
+      if (!opening) setError(ti.zipNotZip);
+      return;
+    }
+    if (toSend.size > ICS_MAX_BYTES) {
       setError(ti.tooBig);
       return;
     }
     const data = new FormData();
-    data.set("fichier", file);
+    data.set("fichier", toSend);
     startTransition(async () => {
       const r = await actions.apercuIcs(data);
       if (!r.ok) {
@@ -266,11 +327,10 @@ function ImportFlow({
                 <input
                   id="ics-fichier"
                   type="file"
-                  accept=".ics,text/calendar"
+                  accept=".ics,.zip,text/calendar,application/zip"
                   className="sr-only"
                   onChange={(e) => {
-                    setError(null);
-                    setFile(e.target.files?.[0] ?? null);
+                    void pickFile(e.target.files?.[0] ?? null);
                   }}
                 />
               </label>
@@ -282,14 +342,54 @@ function ImportFlow({
               </span>
             </div>
           </div>
+          {calendars && (
+            <fieldset className="flex flex-col gap-1 rounded-lg border p-3">
+              <legend className="px-1 text-sm font-semibold">{ti.calendarsTitle}</legend>
+              <p className="text-muted-foreground mb-1 text-xs">{ti.calendarsHint}</p>
+              {calendars
+                .filter((c) => c.eventCount > 0)
+                .map((c) => (
+                  <label key={c.fileName} className="flex min-h-11 items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0"
+                      checked={chosen.has(c.fileName)}
+                      onChange={(e) => {
+                        const on = e.target.checked;
+                        setError(null);
+                        setChosen((prev) => {
+                          const next = new Set(prev);
+                          if (on) next.add(c.fileName);
+                          else next.delete(c.fileName);
+                          return next;
+                        });
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    <span className="text-muted-foreground shrink-0 text-xs">
+                      {ti.calendarEvents(c.eventCount)}
+                    </span>
+                  </label>
+                ))}
+              {calendars.some((c) => c.eventCount === 0) && (
+                <p className="text-muted-foreground text-xs">
+                  {ti.emptyHidden(calendars.filter((c) => c.eventCount === 0).length)}
+                </p>
+              )}
+            </fieldset>
+          )}
           {error && (
             <p role="alert" className="text-destructive text-sm">
               {tr(error)}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={loadPreview} disabled={pending || !file}>
-              {pending ? ti.reading : ti.seePreview}
+            <Button
+              type="button"
+              onClick={() => void loadPreview()}
+              disabled={pending || opening || !file}
+            >
+              {opening ? ti.opening : pending ? ti.reading : ti.seePreview}
             </Button>
             <Button type="button" variant="ghost" onClick={onClose}>
               {t.common.cancel}

@@ -43,6 +43,7 @@ import {
   ICS_MAX_BYTES,
   ICS_MAX_EVENTS,
   ICS_MAX_OCCURRENCES,
+  ICS_MAX_RAW_EVENTS,
 } from "./limits";
 
 export {
@@ -52,6 +53,7 @@ export {
   ICS_MAX_BYTES,
   ICS_MAX_EVENTS,
   ICS_MAX_OCCURRENCES,
+  ICS_MAX_RAW_EVENTS,
 };
 
 /** Itérations maximales de la règle de récurrence d'un événement. */
@@ -136,7 +138,7 @@ export function parseIcs(text: string, options: IcsOptions): IcsResult {
   const window = { from: options.today, to: shiftDay(options.today, horizon - 1) };
 
   if (byteLength(text) > ICS_MAX_BYTES) {
-    return { ok: false, error: "Le fichier est trop gros (1 Mo au maximum)." };
+    return { ok: false, error: "Le fichier est trop gros (5 Mo au maximum)." };
   }
   if (!/BEGIN:VCALENDAR/i.test(text)) {
     return { ok: false, error: "Ce fichier n'est pas un calendrier .ics." };
@@ -152,16 +154,16 @@ export function parseIcs(text: string, options: IcsOptions): IcsResult {
     return { ok: false, error: "Ce fichier .ics est illisible (format invalide)." };
   }
 
-  const events = roots.flatMap((r) =>
+  const allEvents = roots.flatMap((r) =>
     r.name === "vevent" ? [r] : r.getAllSubcomponents("vevent"),
   );
-  if (events.length === 0) {
+  if (allEvents.length === 0) {
     return { ok: false, error: "Aucun événement trouvé dans ce fichier." };
   }
-  if (events.length > ICS_MAX_EVENTS) {
+  if (allEvents.length > ICS_MAX_RAW_EVENTS) {
     return {
       ok: false,
-      error: `Le fichier contient trop d'événements (${events.length}, au plus ${ICS_MAX_EVENTS}). Exporte seulement l'horaire de la session.`,
+      error: `Le fichier contient trop d'événements (${allEvents.length}, au plus ${ICS_MAX_RAW_EVENTS}).`,
     };
   }
 
@@ -176,6 +178,22 @@ export function parseIcs(text: string, options: IcsOptions): IcsResult {
     notes: new Notes(),
     includeTransparent: options.includeTransparent === true,
   };
+
+  // Un export Google contient tout l'historique de l'agenda : les événements qui ne peuvent
+  // pas tomber dans la fenêtre sont écartés tout de suite et ne comptent pas dans la limite.
+  let events: InstanceType<typeof ICAL.Component>[];
+  try {
+    events = allEvents.filter((ev) => !outsideWindow(ev, ctx));
+  } catch {
+    return { ok: false, error: "Ce fichier .ics est illisible (contenu inattendu)." };
+  }
+  if (events.length < allEvents.length) ctx.notes.count("past");
+  if (events.length > ICS_MAX_EVENTS) {
+    return {
+      ok: false,
+      error: `Le fichier contient trop d'événements d'ici un an (${events.length}, au plus ${ICS_MAX_EVENTS}). Décoche des agendas ou garde seulement ton horaire.`,
+    };
+  }
 
   try {
     // Exceptions (RECURRENCE-ID) : elles remplacent une occurrence de l'événement principal.
@@ -209,7 +227,7 @@ export function parseIcs(text: string, options: IcsOptions): IcsResult {
     if (blocks.length > ICS_MAX_BLOCKS) {
       return {
         ok: false,
-        error: `Ce fichier donnerait ${blocks.length} blocs (au plus ${ICS_MAX_BLOCKS}). Exporte seulement l'horaire de la session.`,
+        error: `Ce fichier donnerait ${blocks.length} blocs (au plus ${ICS_MAX_BLOCKS}). Décoche des agendas ou garde seulement ton horaire.`,
       };
     }
     const truncated = blocks.filter((b) => b.titleTruncated).length;
@@ -234,7 +252,7 @@ export function parseIcs(text: string, options: IcsOptions): IcsResult {
         locations,
         warnings: ctx.notes.list(),
         window,
-        eventCount: events.length,
+        eventCount: allEvents.length,
       },
     };
   } catch (e) {
@@ -432,6 +450,39 @@ function readEvent(
     }
   }
   if (outside) ctx.notes.count("past");
+}
+
+/**
+ * Vrai si l'événement ne peut certainement pas tomber dans la fenêtre : événement simple (sans
+ * RRULE ni RDATE) qui commence bien avant la fenêtre ou après sa fin, ou répétition dont la
+ * fin (UNTIL) est bien avant la fenêtre. Une exception (RECURRENCE-ID) n'est écartée que si
+ * elle-même et l'occurrence qu'elle remplace sont bien avant la fenêtre. Les cas douteux
+ * (valeurs bizarres) restent : `readEvent` les traite comme avant.
+ */
+function outsideWindow(ev: InstanceType<typeof ICAL.Component>, ctx: Ctx): boolean {
+  const dtstart = ev.getFirstPropertyValue("dtstart");
+  if (!(dtstart instanceof ICAL.Time)) return false;
+  // Un jour de marge après la fin : l'heure murale d'un autre fuseau peut décaler d'un jour.
+  const lastDay = shiftDay(ctx.window.to, 1);
+  const startDay = wallDay(dtstart);
+  const rid = ev.getFirstPropertyValue("recurrence-id");
+  if (rid != null) {
+    return (
+      rid instanceof ICAL.Time && wallDay(rid) < ctx.farPastBefore && startDay < ctx.farPastBefore
+    );
+  }
+  if (ev.getAllProperties("rdate").length > 0) return false;
+  const rrules = ev.getAllProperties("rrule");
+  if (rrules.length === 0) return startDay < ctx.farPastBefore || startDay > lastDay;
+  if (startDay > lastDay) return true;
+  return rrules.every((prop) => {
+    const recur = prop.getFirstValue();
+    return (
+      recur instanceof ICAL.Recur &&
+      recur.until instanceof ICAL.Time &&
+      wallDay(recur.until) < ctx.farPastBefore
+    );
+  });
 }
 
 /** Règles prises en charge : DAILY/WEEKLY (BYDAY simple), MONTHLY/YEARLY sans BY-parts. */

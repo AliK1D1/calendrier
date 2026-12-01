@@ -157,11 +157,6 @@ export const about = {
     "Quitter un groupe : tu disparais de ses calculs.",
     "Déconnecter Outlook ou retirer un calendrier abonné : leurs événements sont effacés de l'app.",
   ],
-  deleteTitle: "Supprimer ton compte",
-  deleteText:
-    "Il n'y a pas encore de bouton pour supprimer ton compte dans l'app. Demande-le et ton compte sera supprimé : tout ce qui est à toi (horaire, lieux, votes, connexions, jetons) est alors effacé d'un coup par la base de données.",
-  deleteContact: "Écris à",
-  deleteNoContact: "Demande-le à la personne qui gère Freecrew.",
 
   limitsTitle: "Ce qu'on ne promet pas",
   limits: [

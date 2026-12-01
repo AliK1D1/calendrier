@@ -151,11 +151,6 @@ export const about: Messages["about"] = {
     "Leave a group: you drop out of its searches.",
     "Disconnect Outlook or remove a subscribed calendar: its events are erased from the app.",
   ],
-  deleteTitle: "Deleting your account",
-  deleteText:
-    "There is no button to delete your account in the app yet. Ask, and your account will be deleted: everything that is yours (schedule, places, votes, connections, tokens) is then erased at once by the database.",
-  deleteContact: "Email",
-  deleteNoContact: "Ask the person who runs Freecrew.",
 
   limitsTitle: "What we don't promise",
   limits: [

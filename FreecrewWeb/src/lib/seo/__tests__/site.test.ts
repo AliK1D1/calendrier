@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { isPublicPath } from "@/lib/auth/paths";
 
 import {
-  contactEmail,
   DEFAULT_SITE_URL,
   INDEXABLE_PATHS,
   PRIVATE_PATHS,
@@ -64,15 +63,7 @@ describe("pages", () => {
   });
 });
 
-describe("contactEmail", () => {
-  it("garde une adresse plausible et refuse le reste", () => {
-    expect(contactEmail({ CONTACT_EMAIL: " freecrew@exemple.ca " })).toBe("freecrew@exemple.ca");
-    expect(contactEmail({})).toBeUndefined();
-    expect(contactEmail({ CONTACT_EMAIL: "" })).toBeUndefined();
-    expect(contactEmail({ CONTACT_EMAIL: "pas-un-courriel" })).toBeUndefined();
-    expect(contactEmail({ CONTACT_EMAIL: 'a@b.ca"><script>' })).toBeUndefined();
-  });
-
+describe("/a-propos", () => {
   it("/a-propos est publique et dans le sitemap", () => {
     expect(INDEXABLE_PATHS).toContain("/a-propos");
     expect(isPublicPath("/a-propos")).toBe(true);

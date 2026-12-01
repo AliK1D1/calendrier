@@ -1,32 +1,43 @@
 "use client";
 
-import { useState, useTransition } from "react";
-
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n/client";
 
 import { enregistrerConfidentialite } from "./actions";
+import { useSaveSection } from "./save-all";
 
 /** Option « les autres voient Occupé au lieu du titre de mes blocs » (activée par défaut). */
 export function PrivacyForm({ hideTitles }: { hideTitles: boolean }) {
   const { t, tr } = useI18n();
+  const [saved, setSaved] = useState(hideTitles);
   const [hide, setHide] = useState(hideTitles);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const { submit } = useSaveSection(
+    "confidentialite",
+    hide !== saved,
+    async () => {
+      setError(null);
+      const r = await enregistrerConfidentialite(hide);
+      if (!r.ok) {
+        setError(tr(r.error));
+        return false;
+      }
+      setSaved(hide);
+      return true;
+    },
+    () => {
+      setHide(saved);
+      setError(null);
+    },
+  );
 
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setMessage(null);
-        startTransition(async () => {
-          const r = await enregistrerConfidentialite(hide);
-          setMessage(
-            r.ok ? { ok: true, text: t.profile.privacy.saved } : { ok: false, text: tr(r.error) },
-          );
-        });
+        submit();
       }}
     >
       <label className="flex items-start gap-3 text-sm">
@@ -38,17 +49,11 @@ export function PrivacyForm({ hideTitles }: { hideTitles: boolean }) {
         />
         <span>{t.profile.privacy.hideTitles}</span>
       </label>
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={message.ok ? "text-success text-sm" : "text-destructive text-sm"}
-        >
-          {message.text}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="sm:self-start">
-        {pending ? t.common.saving : t.common.save}
-      </Button>
     </form>
   );
 }

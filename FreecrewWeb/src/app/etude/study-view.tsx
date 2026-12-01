@@ -387,7 +387,7 @@ function DeadlineForm({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="heures">{ff.hours}</Label>
+          <Label htmlFor="heures">{v.kind === "exam" ? ff.hours : ff.hoursAssignment}</Label>
           <Input
             id="heures"
             type="number"

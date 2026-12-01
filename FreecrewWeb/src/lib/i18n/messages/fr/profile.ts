@@ -4,6 +4,17 @@ export const profile = {
   title: "Profil",
   dbOutdated: (migration: string) =>
     `La base de données n'est pas à jour : applique supabase/migration-${migration}.sql (voir README).`,
+  saveBar: {
+    unsaved: (n: number) =>
+      n === 1
+        ? "1 section modifiée, pas encore enregistrée"
+        : `${n} sections modifiées, pas encore enregistrées`,
+    save: "Enregistrer les modifications",
+    discard: "Annuler les modifications",
+    saved: "Modifications enregistrées.",
+    partial:
+      "Une partie n'a pas été enregistrée : corrige le message en rouge, puis enregistre de nouveau.",
+  },
   sections: {
     you: "Toi",
     quiet: "Heures où je ne sors pas",

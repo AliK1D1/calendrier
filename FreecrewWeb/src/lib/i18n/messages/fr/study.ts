@@ -75,6 +75,7 @@ export const study = {
     dueDate: "Date de remise",
     time: "Heure",
     hours: "Heures d'étude estimées",
+    hoursAssignment: "Heures de travail estimées",
     hoursPlaceholder: "Je ne sais pas",
     hoursHelp: "Laisse vide si tu ne sais pas : on se fie à la difficulté.",
     difficulty: "Difficulté",

@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/client";
 import { formatClockLocale } from "@/lib/i18n/format";
 import { formatClock } from "@/lib/scheduling/weeklyBlocks";
 
 import { enregistrerHeuresCalmes } from "./actions";
+import { useSaveSection } from "./save-all";
 
 /** Choix proposés (toutes les 30 min) ; la valeur actuelle est ajoutée si elle n'y est pas. */
 function options(from: number, to: number, current: number | null): number[] {
@@ -25,21 +25,39 @@ const SELECT =
 export function QuietHoursForm({ before, after }: { before: number | null; after: number | null }) {
   const { locale, t, tr } = useI18n();
   const tq = t.profile.quiet;
-  const [avant, setAvant] = useState(before === null ? "" : formatClock(before));
-  const [apres, setApres] = useState(after === null ? "" : formatClock(after));
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [saved, setSaved] = useState(() => ({
+    avant: before === null ? "" : formatClock(before),
+    apres: after === null ? "" : formatClock(after),
+  }));
+  const [avant, setAvant] = useState(saved.avant);
+  const [apres, setApres] = useState(saved.apres);
+  const [error, setError] = useState<string | null>(null);
+  const { submit } = useSaveSection(
+    "heures",
+    avant !== saved.avant || apres !== saved.apres,
+    async () => {
+      setError(null);
+      const r = await enregistrerHeuresCalmes({ before: avant, after: apres });
+      if (!r.ok) {
+        setError(tr(r.error));
+        return false;
+      }
+      setSaved({ avant, apres });
+      return true;
+    },
+    () => {
+      setAvant(saved.avant);
+      setApres(saved.apres);
+      setError(null);
+    },
+  );
 
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setMessage(null);
-        startTransition(async () => {
-          const r = await enregistrerHeuresCalmes({ before: avant, after: apres });
-          setMessage(r.ok ? { ok: true, text: tq.saved } : { ok: false, text: tr(r.error) });
-        });
+        submit();
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -76,17 +94,11 @@ export function QuietHoursForm({ before, after }: { before: number | null; after
           </select>
         </div>
       </div>
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={message.ok ? "text-success text-sm" : "text-destructive text-sm"}
-        >
-          {message.text}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="sm:self-start">
-        {pending ? t.common.saving : tq.save}
-      </Button>
     </form>
   );
 }

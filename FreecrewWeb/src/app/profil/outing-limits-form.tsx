@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/client";
 import { OUTING_LIMIT_RANGE } from "@/lib/scheduling/outingLimits";
 
 import { enregistrerLimiteSorties } from "./actions";
+import { useSaveSection } from "./save-all";
 
 const SELECT =
   "border-input focus-visible:ring-ring/50 h-11 sm:h-10 w-full rounded-md border bg-transparent px-3 text-base outline-none focus-visible:ring-[3px] md:text-sm";
@@ -29,21 +29,39 @@ export function OutingLimitsForm({
 }) {
   const { t, tr } = useI18n();
   const to = t.plans.outingLimit;
-  const [day, setDay] = useState(perDay === null ? "" : String(perDay));
-  const [week, setWeek] = useState(perWeek === null ? "" : String(perWeek));
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [saved, setSaved] = useState(() => ({
+    day: perDay === null ? "" : String(perDay),
+    week: perWeek === null ? "" : String(perWeek),
+  }));
+  const [day, setDay] = useState(saved.day);
+  const [week, setWeek] = useState(saved.week);
+  const [error, setError] = useState<string | null>(null);
+  const { submit } = useSaveSection(
+    "sorties",
+    day !== saved.day || week !== saved.week,
+    async () => {
+      setError(null);
+      const r = await enregistrerLimiteSorties({ perDay: day, perWeek: week });
+      if (!r.ok) {
+        setError(tr(r.error));
+        return false;
+      }
+      setSaved({ day, week });
+      return true;
+    },
+    () => {
+      setDay(saved.day);
+      setWeek(saved.week);
+      setError(null);
+    },
+  );
 
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setMessage(null);
-        startTransition(async () => {
-          const r = await enregistrerLimiteSorties({ perDay: day, perWeek: week });
-          setMessage(r.ok ? { ok: true, text: to.saved } : { ok: false, text: tr(r.error) });
-        });
+        submit();
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -80,17 +98,11 @@ export function OutingLimitsForm({
           </select>
         </div>
       </div>
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={message.ok ? "text-success text-sm" : "text-destructive text-sm"}
-        >
-          {message.text}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="sm:self-start">
-        {pending ? t.common.saving : to.save}
-      </Button>
     </form>
   );
 }

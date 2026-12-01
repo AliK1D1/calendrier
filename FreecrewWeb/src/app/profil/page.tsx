@@ -31,6 +31,7 @@ import { OutingLimitsForm } from "./outing-limits-form";
 import { OutlookCard } from "./outlook-card";
 import { ProfileForm } from "./profile-form";
 import { QuietHoursForm } from "./quiet-hours-form";
+import { ProfileSaveProvider } from "./save-all";
 import { StudyPrefsForm } from "./study-prefs-form";
 import { SubscriptionsCard } from "./subscriptions-card";
 
@@ -116,145 +117,149 @@ export default async function Profil({
             { id: "maison", label: tp.sections.home },
           ]}
         />
-        <Card id="toi" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.you.title}</CardTitle>
-            <CardDescription>
-              {tp.you.description(data.user.email ?? tp.you.fallbackUser)}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ProfileForm
-              displayName={profile?.display_name ?? ""}
-              travelMode={profile?.travel_mode ?? "transit"}
-            />
-          </CardContent>
-        </Card>
-        <Card id="heures" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.quiet.title}</CardTitle>
-            <CardDescription>{tp.quiet.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {quiet ? (
-              <QuietHoursForm before={quiet.before} after={quiet.after} />
-            ) : (
-              <p role="alert" className="text-destructive text-sm">
-                {tp.dbOutdated("0004")}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card id="sorties" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{t.plans.outingLimit.title}</CardTitle>
-            <CardDescription>{t.plans.outingLimit.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {outingRow ? (
-              <OutingLimitsForm perDay={outingLimits.perDay} perWeek={outingLimits.perWeek} />
-            ) : (
-              <p role="alert" className="text-destructive text-sm">
-                {t.plans.outingLimit.outdated}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card id="confidentialite" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.privacy.title}</CardTitle>
-            <CardDescription>{tp.privacy.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {hideTitles === null ? (
-              <p role="alert" className="text-destructive text-sm">
-                {tp.dbOutdated("0006")}
-              </p>
-            ) : (
-              <PrivacyForm hideTitles={hideTitles} />
-            )}
-          </CardContent>
-        </Card>
-        <OutlookCard
-          configured={getOutlookConfig() !== null}
-          dbReady={outlookStatus !== "absent"}
-          status={
-            outlookStatus && outlookStatus !== "absent"
-              ? {
-                  accountEmail: outlookStatus.accountEmail,
-                  calendarName: outlookStatus.calendarName,
-                  lastSynced: outlookStatus.lastSyncedAt
-                    ? formatDistanceStrict(new Date(outlookStatus.lastSyncedAt), now, {
-                        addSuffix: true,
-                        locale: dateFnsLocale(locale),
-                      })
-                    : null,
-                  lastSyncError: outlookStatus.lastSyncError,
-                }
-              : null
-          }
-          returnMessage={outlookReturn(outlook, tp.outlook.returns)}
-        />
-        <SubscriptionsCard
-          dbReady={subscriptions !== "absent"}
-          items={
-            subscriptions === "absent"
-              ? []
-              : subscriptions.map((s) => ({
-                  id: s.id,
-                  kind: s.kind,
-                  name: s.name,
-                  source: s.source,
-                  countsAsBusy: s.countsAsBusy,
-                  lastSynced: ago(s.lastSyncedAt),
-                  lastSyncError: s.lastSyncError,
-                }))
-          }
-          outlookConnected={
-            getOutlookConfig() !== null && !!outlookStatus && outlookStatus !== "absent"
-          }
-          max={SUBSCRIPTION_MAX_PER_USER}
-        />
-        <Card id="etude" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.study.title}</CardTitle>
-            <CardDescription>{tp.study.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {studyPrefs ? (
-              <StudyPrefsForm prefs={studyPrefs} />
-            ) : (
-              <p role="alert" className="text-destructive text-sm">
-                {tp.dbOutdated("0011")}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card id="apparence" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.appearance.title}</CardTitle>
-            <CardDescription>{tp.appearance.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AppearanceForm />
-          </CardContent>
-        </Card>
-        <Card id="maison" className="scroll-mt-32">
-          <CardHeader>
-            <CardTitle>{tp.home.title}</CardTitle>
-            <CardDescription>{home ? tp.home.yourHome(home.name) : tp.home.noHome}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            <Button asChild variant="outline">
-              <Link href="/lieux">{tp.home.managePlaces}</Link>
-            </Button>
-            <form action="/auth/deconnexion" method="post">
-              <Button type="submit" variant="ghost">
-                {tp.home.signOut}
+        <ProfileSaveProvider>
+          <Card id="toi" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.you.title}</CardTitle>
+              <CardDescription>
+                {tp.you.description(data.user.email ?? tp.you.fallbackUser)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ProfileForm
+                displayName={profile?.display_name ?? ""}
+                travelMode={profile?.travel_mode ?? "transit"}
+              />
+            </CardContent>
+          </Card>
+          <Card id="heures" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.quiet.title}</CardTitle>
+              <CardDescription>{tp.quiet.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {quiet ? (
+                <QuietHoursForm before={quiet.before} after={quiet.after} />
+              ) : (
+                <p role="alert" className="text-destructive text-sm">
+                  {tp.dbOutdated("0004")}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+          <Card id="sorties" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{t.plans.outingLimit.title}</CardTitle>
+              <CardDescription>{t.plans.outingLimit.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {outingRow ? (
+                <OutingLimitsForm perDay={outingLimits.perDay} perWeek={outingLimits.perWeek} />
+              ) : (
+                <p role="alert" className="text-destructive text-sm">
+                  {t.plans.outingLimit.outdated}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+          <Card id="confidentialite" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.privacy.title}</CardTitle>
+              <CardDescription>{tp.privacy.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {hideTitles === null ? (
+                <p role="alert" className="text-destructive text-sm">
+                  {tp.dbOutdated("0006")}
+                </p>
+              ) : (
+                <PrivacyForm hideTitles={hideTitles} />
+              )}
+            </CardContent>
+          </Card>
+          <OutlookCard
+            configured={getOutlookConfig() !== null}
+            dbReady={outlookStatus !== "absent"}
+            status={
+              outlookStatus && outlookStatus !== "absent"
+                ? {
+                    accountEmail: outlookStatus.accountEmail,
+                    calendarName: outlookStatus.calendarName,
+                    lastSynced: outlookStatus.lastSyncedAt
+                      ? formatDistanceStrict(new Date(outlookStatus.lastSyncedAt), now, {
+                          addSuffix: true,
+                          locale: dateFnsLocale(locale),
+                        })
+                      : null,
+                    lastSyncError: outlookStatus.lastSyncError,
+                  }
+                : null
+            }
+            returnMessage={outlookReturn(outlook, tp.outlook.returns)}
+          />
+          <SubscriptionsCard
+            dbReady={subscriptions !== "absent"}
+            items={
+              subscriptions === "absent"
+                ? []
+                : subscriptions.map((s) => ({
+                    id: s.id,
+                    kind: s.kind,
+                    name: s.name,
+                    source: s.source,
+                    countsAsBusy: s.countsAsBusy,
+                    lastSynced: ago(s.lastSyncedAt),
+                    lastSyncError: s.lastSyncError,
+                  }))
+            }
+            outlookConnected={
+              getOutlookConfig() !== null && !!outlookStatus && outlookStatus !== "absent"
+            }
+            max={SUBSCRIPTION_MAX_PER_USER}
+          />
+          <Card id="etude" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.study.title}</CardTitle>
+              <CardDescription>{tp.study.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {studyPrefs ? (
+                <StudyPrefsForm prefs={studyPrefs} />
+              ) : (
+                <p role="alert" className="text-destructive text-sm">
+                  {tp.dbOutdated("0011")}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+          <Card id="apparence" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.appearance.title}</CardTitle>
+              <CardDescription>{tp.appearance.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AppearanceForm />
+            </CardContent>
+          </Card>
+          <Card id="maison" className="scroll-mt-32">
+            <CardHeader>
+              <CardTitle>{tp.home.title}</CardTitle>
+              <CardDescription>
+                {home ? tp.home.yourHome(home.name) : tp.home.noHome}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              <Button asChild variant="outline">
+                <Link href="/lieux">{tp.home.managePlaces}</Link>
               </Button>
-            </form>
-          </CardContent>
-        </Card>
+              <form action="/auth/deconnexion" method="post">
+                <Button type="submit" variant="ghost">
+                  {tp.home.signOut}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </ProfileSaveProvider>
       </main>
     </>
   );

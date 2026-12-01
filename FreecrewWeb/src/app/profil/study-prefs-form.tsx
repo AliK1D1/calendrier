@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/client";
 import { formatClockLocale, formatDuration } from "@/lib/i18n/format";
@@ -19,6 +18,7 @@ import {
 } from "@/lib/study/validation";
 
 import { enregistrerPreferencesEtude } from "../etude/actions";
+import { useSaveSection } from "./save-all";
 
 const SELECT =
   "border-input focus-visible:ring-ring/50 dark:bg-input/30 h-11 w-full sm:h-10 rounded-md border bg-transparent px-3 text-base outline-none focus-visible:ring-[3px] md:text-sm";
@@ -35,24 +35,64 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
   const ts = t.profile.study;
   // Durées et heures d'étude liées entre elles : chaque changement réajuste les autres pour
   // que le réglage reste valable (sinon l'enregistrement était refusé).
-  const [choice, setChoice] = useState<StudyPrefsChoice>(() =>
-    adjustStudyPrefsChoice({
+  const [saved, setSaved] = useState(() => ({
+    choice: adjustStudyPrefsChoice({
       minSession: prefs.minSessionMinutes,
       maxSession: prefs.maxSessionMinutes,
       maxPerDay: prefs.maxStudyMinutesPerDay,
       start: parseClock(prefs.studyHours.start) ?? 8 * 60,
       end: parseClock(prefs.studyHours.end) ?? 22 * 60,
     }),
-  );
+    breakMinutes: prefs.breakMinutes,
+    eveCutoff: prefs.eveCutoff ?? "",
+    keepFree: Math.round(prefs.keepFreeRatio * 100),
+  }));
+  const [choice, setChoice] = useState<StudyPrefsChoice>(saved.choice);
   const update = (patch: Partial<StudyPrefsChoice>) =>
     setChoice((c) => adjustStudyPrefsChoice({ ...c, ...patch }));
   const { minSession, maxSession, maxPerDay } = choice;
   const options = studyPrefsOptions(choice);
-  const [breakMinutes, setBreak] = useState(prefs.breakMinutes);
-  const [eveCutoff, setEve] = useState(prefs.eveCutoff ?? "");
-  const [keepFree, setKeep] = useState(Math.round(prefs.keepFreeRatio * 100));
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [breakMinutes, setBreak] = useState(saved.breakMinutes);
+  const [eveCutoff, setEve] = useState(saved.eveCutoff);
+  const [keepFree, setKeep] = useState(saved.keepFree);
+  const [error, setError] = useState<string | null>(null);
+  const dirty =
+    (Object.keys(choice) as (keyof StudyPrefsChoice)[]).some(
+      (k) => choice[k] !== saved.choice[k],
+    ) ||
+    breakMinutes !== saved.breakMinutes ||
+    eveCutoff !== saved.eveCutoff ||
+    keepFree !== saved.keepFree;
+  const { submit } = useSaveSection(
+    "etude",
+    dirty,
+    async () => {
+      setError(null);
+      const r = await enregistrerPreferencesEtude({
+        minSession,
+        maxSession,
+        maxPerDay,
+        breakMinutes,
+        studyStart: formatClock(choice.start),
+        studyEnd: formatClock(choice.end),
+        eveCutoff,
+        keepFreePercent: keepFree,
+      });
+      if (!r.ok) {
+        setError(tr(r.error));
+        return false;
+      }
+      setSaved({ choice, breakMinutes, eveCutoff, keepFree });
+      return true;
+    },
+    () => {
+      setChoice(saved.choice);
+      setBreak(saved.breakMinutes);
+      setEve(saved.eveCutoff);
+      setKeep(saved.keepFree);
+      setError(null);
+    },
+  );
 
   const hourOptions = (list: readonly number[]) =>
     list.map((m) => (
@@ -66,20 +106,7 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setMessage(null);
-        startTransition(async () => {
-          const r = await enregistrerPreferencesEtude({
-            minSession,
-            maxSession,
-            maxPerDay,
-            breakMinutes,
-            studyStart: formatClock(choice.start),
-            studyEnd: formatClock(choice.end),
-            eveCutoff,
-            keepFreePercent: keepFree,
-          });
-          setMessage(r.ok ? { ok: true, text: ts.saved } : { ok: false, text: tr(r.error) });
-        });
+        submit();
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -203,17 +230,11 @@ export function StudyPrefsForm({ prefs }: { prefs: StudyPreferences }) {
           </select>
         </div>
       </div>
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={message.ok ? "text-success text-sm" : "text-destructive text-sm"}
-        >
-          {message.text}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="sm:self-start">
-        {pending ? t.common.saving : ts.save}
-      </Button>
     </form>
   );
 }

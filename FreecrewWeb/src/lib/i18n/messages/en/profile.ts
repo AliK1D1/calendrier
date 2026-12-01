@@ -5,6 +5,14 @@ export const profile: typeof fr = {
   title: "Profile",
   dbOutdated: (migration: string) =>
     `The database is out of date: apply supabase/migration-${migration}.sql (see README).`,
+  saveBar: {
+    unsaved: (n: number) =>
+      n === 1 ? "1 section changed, not saved yet" : `${n} sections changed, not saved yet`,
+    save: "Save changes",
+    discard: "Discard changes",
+    saved: "Changes saved.",
+    partial: "Some changes were not saved: fix the message in red, then save again.",
+  },
   sections: {
     you: "You",
     quiet: "Hours I don't go out",

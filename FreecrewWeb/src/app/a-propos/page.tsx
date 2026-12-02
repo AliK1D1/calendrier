@@ -72,6 +72,33 @@ export default async function APropos() {
         <p className="text-muted-foreground text-sm">{a.howMore}</p>
       </section>
 
+      <section aria-labelledby="createur" className="flex flex-col gap-4">
+        <h2 id="createur" className="titre-section">
+          {a.creatorTitle}
+        </h2>
+        <div className="rangee flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5">
+          <div className="flex items-center gap-3 sm:w-36 sm:shrink-0 sm:flex-col sm:items-center sm:gap-2">
+            <span
+              aria-hidden
+              className="bg-primary/10 text-primary font-display flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold"
+            >
+              {a.creatorName.charAt(0)}
+            </span>
+            <div className="flex flex-col sm:items-center sm:text-center">
+              <p className="font-semibold">{a.creatorName}</p>
+              <p className="text-muted-foreground text-sm">{a.creatorRole}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            {a.creatorText.map((phrase) => (
+              <p key={phrase} className="text-muted-foreground text-sm sm:text-base">
+                {phrase}
+              </p>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="donnees" className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <h2

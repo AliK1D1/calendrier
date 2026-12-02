@@ -112,6 +112,11 @@ export default async function Connexion({ searchParams }: { searchParams: Search
           </p>
         </CardContent>
       </Card>
+      <p className="text-muted-foreground text-center text-xs">
+        <Link href="/a-propos" className="hover:text-foreground underline underline-offset-4">
+          {t.auth.privacyLink}
+        </Link>
+      </p>
     </main>
   );
 }

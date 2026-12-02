@@ -32,6 +32,14 @@ export const about: Messages["about"] = {
   howMore:
     "Freecrew can also suggest study sessions before your exams and assignments, around your classes and outings.",
 
+  creatorTitle: "Who makes Freecrew",
+  creatorName: "Ali",
+  creatorRole: "CEGEP student in Quebec",
+  creatorText: [
+    "Hi! I'm Ali. I was tired of organizing my friends over text: twenty messages to find one evening when everyone is free, and someone still shows up late because their class was across town.",
+    "So I built Freecrew in my spare time, to let the app do the math for us. It is free, ad-free, and I keep improving it with ideas from the people who use it.",
+  ],
+
   dataTitle: "Your data, plainly",
   dataIntro:
     "Here is exactly what Freecrew keeps, who can see it and which services receive it. No legal jargon: only what the code really does.",
@@ -159,6 +167,6 @@ export const about: Messages["about"] = {
     "A subscribed calendar's link (.ics) is stored as is: only you can read it, but it is not separately encrypted.",
   ],
 
-  updated: "Last updated: December 1, 2026.",
+  updated: "Last updated: December 2, 2026.",
   createAccount: "Create an account",
 };

@@ -35,6 +35,14 @@ export const about = {
   howMore:
     "Freecrew peut aussi te proposer des séances d'étude avant tes examens et tes travaux, en évitant tes cours et tes sorties.",
 
+  creatorTitle: "Qui fait Freecrew",
+  creatorName: "Ali",
+  creatorRole: "Étudiant au cégep, au Québec",
+  creatorText: [
+    "Salut ! Moi, c'est Ali. J'en avais assez de coordonner ma gang par texto : vingt messages pour trouver un soir où tout le monde est libre, et quelqu'un qui arrive quand même en retard parce qu'il sortait d'un cours à l'autre bout de la ville.",
+    "Alors j'ai construit Freecrew sur mon temps libre, pour que l'app fasse le calcul à notre place. C'est gratuit, sans pub, et je l'améliore au fil des idées de ceux qui l'utilisent.",
+  ],
+
   dataTitle: "Tes données, en clair",
   dataIntro:
     "Voici exactement ce que Freecrew garde, qui peut le voir et quels services le reçoivent. Pas de jargon de contrat : seulement ce que le code fait vraiment.",
@@ -165,6 +173,6 @@ export const about = {
     "Le lien d'un calendrier abonné (.ics) est gardé tel quel : toi seul·e peux le lire, mais il n'est pas chiffré à part.",
   ],
 
-  updated: "Dernière mise à jour : 1er décembre 2026.",
+  updated: "Dernière mise à jour : 2 décembre 2026.",
   createAccount: "Créer un compte",
 };

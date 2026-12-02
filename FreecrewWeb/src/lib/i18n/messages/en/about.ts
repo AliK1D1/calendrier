@@ -34,10 +34,11 @@ export const about: Messages["about"] = {
 
   creatorTitle: "Who makes Freecrew",
   creatorName: "Ali",
-  creatorRole: "CEGEP student in Quebec",
+  creatorRole: "The guy who codes Freecrew",
   creatorText: [
-    "Hi! I'm Ali. I was tired of organizing my friends over text: twenty messages to find one evening when everyone is free, and someone still shows up late because their class was across town.",
-    "So I built Freecrew in my spare time, to let the app do the math for us. It is free, ad-free, and I keep improving it with ideas from the people who use it.",
+    "Hey, I'm Ali, a CEGEP student. Freecrew started with a dumb problem: finding a time to see my friends took like 40 texts, and half the time we ended up doing nothing.",
+    "Other apps just tell you when you're free. Like, I've got a one-hour break at school? Don't suggest chilling with my friend in Montreal, I don't have time for that.",
+    "So I built Freecrew: it checks everyone's schedule and travel time, then suggests a time that actually works. Basically, fewer texts, more hangouts.",
   ],
 
   dataTitle: "Your data, plainly",

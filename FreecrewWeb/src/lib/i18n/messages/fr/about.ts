@@ -37,10 +37,11 @@ export const about = {
 
   creatorTitle: "Qui fait Freecrew",
   creatorName: "Ali",
-  creatorRole: "Étudiant au cégep, au Québec",
+  creatorRole: "Celui qui code Freecrew",
   creatorText: [
-    "Salut ! Moi, c'est Ali. J'en avais assez de coordonner ma gang par texto : vingt messages pour trouver un soir où tout le monde est libre, et quelqu'un qui arrive quand même en retard parce qu'il sortait d'un cours à l'autre bout de la ville.",
-    "Alors j'ai construit Freecrew sur mon temps libre, pour que l'app fasse le calcul à notre place. C'est gratuit, sans pub, et je l'améliore au fil des idées de ceux qui l'utilisent.",
+    "Salut, moi c'est Ali, étudiant au cégep. Freecrew est parti d'un problème niaiseux : trouver un moment pour voir mes amis, ça prenait 40 textos et on finissait souvent par rien faire.",
+    "Les autres apps te disent juste quand t'es libre. Genre, j'ai une pause d'une heure au cégep ? Propose-moi pas d'aller chill avec mon ami à Montréal, j'ai pas le temps.",
+    "Fait que j'ai fait Freecrew : l'app regarde l'horaire de tout le monde et le trajet de chacun, puis te propose un moment qui marche pour vrai. Bref, moins de textos, plus de sorties.",
   ],
 
   dataTitle: "Tes données, en clair",

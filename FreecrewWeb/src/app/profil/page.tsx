@@ -15,6 +15,8 @@ import {
   getMyQuietHours,
   getMyStudyPreferences,
 } from "@/lib/profile";
+import { getGoogleConfig } from "@/lib/google/config";
+import { getGoogleStatus } from "@/lib/google/supabaseStore";
 import { getOutlookConfig } from "@/lib/outlook/config";
 import { getOutlookStatus } from "@/lib/outlook/supabaseStore";
 import { SUBSCRIPTION_MAX_PER_USER } from "@/lib/scheduling/subscriptions";
@@ -26,6 +28,7 @@ import { quietHoursFromDb } from "@/lib/scheduling/quietHours";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { AppearanceForm } from "./appearance-form";
+import { GoogleCard } from "./google-card";
 import { PrivacyForm } from "./privacy-form";
 import { OutingLimitsForm } from "./outing-limits-form";
 import { OutlookCard } from "./outlook-card";
@@ -56,9 +59,9 @@ function outlookReturn(
 export default async function Profil({
   searchParams,
 }: {
-  searchParams: Promise<{ outlook?: string | string[] }>;
+  searchParams: Promise<{ outlook?: string | string[]; google?: string | string[] }>;
 }) {
-  const { outlook } = await searchParams;
+  const { outlook, google } = await searchParams;
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/connexion?erreur=config&next=/profil");
   const { data } = await supabase.auth.getUser();
@@ -73,6 +76,7 @@ export default async function Profil({
     hideTitles,
     studyPrefs,
     outlookStatus,
+    googleStatus,
     subscriptions,
     outingRow,
   ] = await Promise.all([
@@ -82,6 +86,7 @@ export default async function Profil({
     getMyPrivacy(supabase, data.user.id),
     getMyStudyPreferences(supabase, data.user.id),
     getOutlookStatus(supabase, data.user.id),
+    getGoogleStatus(supabase, data.user.id),
     getMySubscriptions(supabase, data.user.id),
     getMyOutingLimits(supabase, data.user.id),
   ]);
@@ -111,6 +116,7 @@ export default async function Profil({
             { id: "sorties", label: t.plans.outingLimit.title },
             { id: "confidentialite", label: tp.sections.privacy },
             { id: "outlook", label: tp.sections.outlook },
+            { id: "google", label: tp.sections.google },
             { id: "abonnements", label: tp.sections.subscriptions },
             { id: "etude", label: tp.sections.study },
             { id: "apparence", label: tp.sections.appearance },
@@ -196,6 +202,21 @@ export default async function Profil({
                 : null
             }
             returnMessage={outlookReturn(outlook, tp.outlook.returns)}
+          />
+          <GoogleCard
+            configured={getGoogleConfig() !== null}
+            dbReady={googleStatus !== "absent"}
+            status={
+              googleStatus && googleStatus !== "absent"
+                ? {
+                    accountEmail: googleStatus.accountEmail,
+                    calendarCount: googleStatus.calendarCount,
+                    lastSynced: ago(googleStatus.lastSyncedAt),
+                    lastSyncError: googleStatus.lastSyncError,
+                  }
+                : null
+            }
+            returnMessage={outlookReturn(google, tp.google.returns)}
           />
           <SubscriptionsCard
             dbReady={subscriptions !== "absent"}

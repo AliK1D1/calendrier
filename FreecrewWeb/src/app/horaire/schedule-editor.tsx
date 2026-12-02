@@ -82,6 +82,9 @@ const COLORS = [
 const MEETUP_COLOR = "bg-primary/15 border-primary text-foreground";
 /** Temps occupé lu dans Outlook (lecture seule). */
 const OUTLOOK_COLOR = "bg-muted border-muted-foreground/60 text-foreground";
+/** Google Agenda (connecteur) : lecture seule, bleu-gris. */
+const GOOGLE_COLOR =
+  "bg-slate-200 border-slate-500 text-slate-950 dark:bg-slate-800 dark:text-slate-50";
 /** Calendrier abonné qui compte comme occupé (lecture seule). */
 const SUBSCRIPTION_BUSY_COLOR =
   "bg-indigo-100 border-indigo-400 text-indigo-950 dark:bg-indigo-950 dark:text-indigo-50";
@@ -94,6 +97,7 @@ function sourceColor(b: ScheduleBlock, fallback: string): string {
   if (b.source === "meetup") return MEETUP_COLOR;
   if (b.source === "study") return ACCEPTED_STUDY_COLOR;
   if (b.source === "outlook") return OUTLOOK_COLOR;
+  if (b.source === "google") return GOOGLE_COLOR;
   if (b.source === "subscription") {
     return b.subscription?.countsAsBusy === false
       ? SUBSCRIPTION_INFO_COLOR
@@ -388,6 +392,9 @@ export function ScheduleEditor({
   const outlookCount = blocks.filter(
     (b) => b.source === "outlook" && (b.validFrom ?? "") >= today,
   ).length;
+  const googleCount = blocks.filter(
+    (b) => b.source === "google" && (b.validFrom ?? "") >= today,
+  ).length;
   // Calendriers abonnés : gérés dans Profil, comptés ici (à venir ou en cours).
   const subscriptionCount = blocks.filter(
     (b) => b.source === "subscription" && (b.validUntil ?? b.validFrom ?? "") >= today,
@@ -399,6 +406,7 @@ export function ScheduleEditor({
       (b) =>
         !isRecurring(b) &&
         b.source !== "outlook" &&
+        b.source !== "google" &&
         b.source !== "subscription" &&
         (b.validFrom ?? "") >= today,
     )
@@ -692,6 +700,8 @@ export function ScheduleEditor({
                           if (b.source === "meetup") router.push("/plans");
                           // Outlook : lecture seule, géré dans Profil.
                           else if (b.source === "outlook") router.push("/profil#outlook");
+                          // Google Agenda : lecture seule, géré dans Profil.
+                          else if (b.source === "google") router.push("/profil#google");
                           // Calendrier abonné : lecture seule, géré dans Profil.
                           else if (b.source === "subscription") router.push("/profil#abonnements");
                           // Séance d'étude : on la gère (retirer, déplaçable) dans « Étude ».
@@ -834,6 +844,14 @@ export function ScheduleEditor({
             </Link>
           </p>
         )}
+        {googleCount > 0 && (
+          <p className="text-muted-foreground text-sm">
+            {ts.googleMore(googleCount)}
+            <Link href="/profil#google" className="underline underline-offset-2">
+              {ts.manageGoogle}
+            </Link>
+          </p>
+        )}
         {subscriptionCount > 0 && (
           <p className="text-muted-foreground text-sm">
             {ts.subscriptionsMore(subscriptionCount)}
@@ -889,6 +907,7 @@ const LEGEND_SWATCHES: Record<LegendKind, string> = {
   plan: MEETUP_COLOR,
   etude: ACCEPTED_STUDY_COLOR,
   outlook: OUTLOOK_COLOR,
+  google: GOOGLE_COLOR,
   abonnement: SUBSCRIPTION_BUSY_COLOR,
   "abonnement-libre": SUBSCRIPTION_INFO_COLOR,
 };

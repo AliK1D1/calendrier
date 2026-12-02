@@ -64,6 +64,8 @@ export function createOAuthState(
   userId: string,
   key: Buffer,
   now: Date,
+  /** Usage du cookie (le connecteur Google a le sien). */
+  aad: string = STATE_AAD,
 ): { cookie: string; state: string; codeChallenge: string } {
   const payload: OAuthStatePayload = {
     s: random(32),
@@ -72,7 +74,7 @@ export function createOAuthState(
     e: now.getTime() + OAUTH_STATE_TTL_MS,
   };
   return {
-    cookie: encryptSecret(JSON.stringify(payload), key, STATE_AAD),
+    cookie: encryptSecret(JSON.stringify(payload), key, aad),
     state: payload.s,
     codeChallenge: pkceChallenge(payload.v),
   };
@@ -94,9 +96,10 @@ export function verifyOAuthState(
   userId: string,
   key: Buffer,
   now: Date,
+  aad: string = STATE_AAD,
 ): { codeVerifier: string } | null {
   if (!cookie || !returnedState) return null;
-  const json = decryptSecret(cookie, key, STATE_AAD);
+  const json = decryptSecret(cookie, key, aad);
   if (!json) return null;
   let p: unknown;
   try {

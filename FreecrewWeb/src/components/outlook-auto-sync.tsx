@@ -41,7 +41,7 @@ async function pull(path: string): Promise<boolean> {
 }
 
 /**
- * Synchronisation Outlook et calendriers abonnés (story 3) en arrière-plan quand l'app est
+ * Synchronisation Outlook, Google Agenda et calendriers abonnés (story 3) en arrière-plan quand l'app est
  * ouverte : au chargement d'une page (au plus aux 5 min par onglet), puis aux 15 min. Le
  * serveur décide de ce qui est dû (Outlook : 15 min ; calendriers abonnés : 6 h). Si de
  * nouvelles données arrivent, la page est rechargée. Ne fait rien de visible.
@@ -55,7 +55,11 @@ export function OutlookAutoSync() {
       const now = Date.now();
       if (!force && now - lastCall() < MIN_GAP_MS) return;
       remember(now);
-      const changed = await Promise.all([pull("/api/outlook/sync"), pull("/api/abonnements/sync")]);
+      const changed = await Promise.all([
+        pull("/api/outlook/sync"),
+        pull("/api/google/sync"),
+        pull("/api/abonnements/sync"),
+      ]);
       if (!stopped && changed.some(Boolean)) router.refresh();
     };
     void tick(false);

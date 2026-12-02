@@ -6,6 +6,38 @@
 import { ownText } from "./lookup";
 
 export const EN_TEXTS: Record<string, string> = {
+  "Google Agenda n'est pas encore configuré sur ce site.":
+    "Google Calendar isn't set up on this site yet.",
+  "Google Agenda n'est pas connecté.": "Google Calendar is not connected.",
+  "Google Agenda synchronisé.": "Google Calendar synced.",
+  "Google Agenda synchronisé, mais certains agendas n'ont pas pu être lus.":
+    "Google Calendar synced, but some calendars couldn't be read.",
+  "Agendas invalides.": "Invalid calendars.",
+  "Choisis au moins un agenda.": "Pick at least one calendar.",
+  "Choisis au plus 20 agendas.": "Pick at most 20 calendars.",
+  "Agenda introuvable dans ton compte Google.": "Calendar not found in your Google account.",
+  "Trop d'essais avec Google Agenda d'un coup. Attends une minute et réessaie.":
+    "Too many Google Calendar attempts at once. Wait a minute and try again.",
+  "La synchronisation avec Google Agenda n'a pas fonctionné. Réessaie plus tard.":
+    "Syncing with Google Calendar didn't work. Try again later.",
+  "Google n'a pas donné l'accès à ton agenda. Reconnecte Google Agenda et coche les deux cases d'accès.":
+    "Google didn't give access to your calendar. Reconnect Google Calendar and tick both access boxes.",
+  "Google n'a pas donné l'accès hors ligne. Réessaie.":
+    "Google didn't give offline access. Try again.",
+  "Reconnecte Google Agenda pour reprendre la synchronisation.":
+    "Reconnect Google Calendar to resume syncing.",
+  "Google ne répond pas. Réessaie dans quelques minutes.":
+    "Google isn't responding. Try again in a few minutes.",
+  "Ton accès à Google Agenda a expiré ou a été retiré. Reconnecte Google Agenda.":
+    "Your Google Calendar access expired or was removed. Reconnect Google Calendar.",
+  "La connexion à Google Agenda n'a pas fonctionné.": "The Google Calendar connection didn't work.",
+  "Réponse inattendue de Google Agenda.": "Unexpected response from Google Calendar.",
+  "Google Agenda ne répond pas. Réessaie dans quelques minutes.":
+    "Google Calendar isn't responding. Try again in a few minutes.",
+  "Google Agenda refuse l'accès. Reconnecte Google Agenda (et coche les deux cases d'accès).":
+    "Google Calendar refuses access. Reconnect Google Calendar (and tick both access boxes).",
+  "Google Agenda ne donne accès à aucun des agendas choisis. Choisis-en d'autres.":
+    "Google Calendar gives no access to any chosen calendar. Pick other ones.",
   "Action non permise.": "Action not allowed.",
   "Ajoute d'abord un examen ou un travail à venir.": "First add an upcoming exam or assignment.",
   "Aucun autre calendrier dans ton compte Outlook.": "No other calendar in your Outlook account.",
@@ -416,6 +448,10 @@ export const EN_PATTERNS: [RegExp, (...groups: string[]) => string][] = [
     /^Calendrier ajouté : (\d+) événements? dans les 8 prochaines semaines\.(?: ([\s\S]+))?$/,
     (n, rest) =>
       `Calendar added: ${count(n, "event", "events")} in the next 8 weeks.${rest ? ` ${translateInner(rest)}` : ""}`,
+  ],
+  [
+    /^Google Agenda synchronisé \((\d+) blocs, les plus proches seulement : il y en avait trop\)\.$/,
+    (n) => `Google Calendar synced (${n} blocks, the nearest only: there were too many).`,
   ],
   [
     /^Outlook synchronisé \((\d+) blocs, les plus proches seulement : il y en avait trop\)\.$/,

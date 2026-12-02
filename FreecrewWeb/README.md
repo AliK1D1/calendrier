@@ -706,6 +706,62 @@ Logique pure et tests : `src/lib/scheduling/outlookBusy.ts` (découpage par jour
 heure avancée, fusion), `src/lib/outlook/__tests__/` (OAuth, Graph, synchro avec `fetch`
 simulé), `rls.test.ts` (RLS, fonctions, migration 0014 sur une base existante).
 
+## Google Agenda (connecteur, facultatif)
+
+Profil → **Google Agenda** → « Connecter Google Agenda » : la personne autorise Freecrew à lire
+ses **heures occupées** dans Google Agenda, et elles comptent comme du temps occupé partout
+(horaire, recherche de moments, planificateur d'étude). Ce n'est **pas** la connexion au site
+par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + mot de passe.
+
+| Question                  | Choix                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Où ?                      | Page **Profil**, carte « Google Agenda » (`#google`)                                                                      |
+| Permissions Google        | `calendar.freebusy` (heures occupées) + `calendar.calendarlist.readonly` (noms des agendas) + `openid email`              |
+| Agendas lus               | Par défaut : ceux dont la personne est propriétaire ; « Choisir les agendas » pour en cocher 1 à 20 (aussi les partagés)  |
+| Ce que l'app voit         | Début et fin des moments occupés, **jamais** le titre, le lieu, la description ni les invités (Google ne les donne pas)   |
+| Événements « Disponible » | Ignorés (comme dans Google Agenda) ; refusés : ignorés                                                                    |
+| Ce que les autres voient  | « Occupé » et l'heure                                                                                                     |
+| Synchro                   | Comme Outlook : aux 15 min quand l'app est ouverte, + bouton (1 fois/min), 8 semaines (2 appels `freeBusy` de 4 semaines) |
+| Déconnexion               | Supprime tout de suite la connexion (jeton) et tous les blocs Google                                                      |
+
+**Mise en place (une fois, par l'admin du site)** :
+
+1. <https://console.cloud.google.com> → créer un projet `Freecrew`.
+2. **APIs & Services → Library** → « Google Calendar API » → **Enable**.
+3. **Google Auth Platform → Branding** (écran de consentement) : nom `Freecrew`, courriel
+   d'assistance, logo facultatif, page d'accueil `https://calendrier-opal.vercel.app`,
+   politique de confidentialité `https://calendrier-opal.vercel.app/a-propos`. **Audience** :
+   **External**.
+4. **Data Access → Add or remove scopes** : `.../auth/calendar.freebusy`,
+   `.../auth/calendar.calendarlist.readonly`, `openid`, `.../auth/userinfo.email`.
+5. **Clients → Create client** : type **Web application** ; **Authorized redirect URIs** :
+   `https://calendrier-opal.vercel.app/api/google/callback` et
+   `http://localhost:3000/api/google/callback`. Copier le **Client ID** et le **Client secret**.
+6. Clé de chiffrement : `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+7. Variables (local : `.env.local` ; Vercel : Settings → Environment Variables, puis
+   **Redeploy**) : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY`. Ne pas
+   changer `GOOGLE_TOKEN_KEY` ensuite.
+8. Supabase → SQL Editor : coller `supabase/migration-0024.sql` → **Run**.
+
+Limites de Google à connaître (les deux permissions sont « sensibles ») :
+
+- **Mode « Testing »** : seules les adresses ajoutées dans **Audience → Test users** (100 au
+  plus) peuvent se connecter, et **l'accès expire après 7 jours** (il faut reconnecter).
+- **« In production » sans vérification** : tout le monde peut se connecter, mais Google
+  affiche « Google n'a pas validé cette application » (Paramètres avancés → Continuer), et au
+  plus **100 personnes** en tout tant que l'app n'est pas vérifiée.
+- **Vérification** (pour enlever l'avertissement et la limite) : demande depuis **Verification
+  Center** ; il faut un domaine vérifié dans Search Console, une politique de confidentialité
+  qui explique l'usage des données Google, et une courte vidéo qui montre la connexion. Quelques
+  jours à quelques semaines.
+
+Sécurité (`src/lib/google/`, migration 0024) : même modèle que le connecteur Outlook (PKCE,
+`state` dans un cookie `httpOnly` chiffré, seul le jeton de rafraîchissement est gardé, chiffré
+AES-256-GCM avec `GOOGLE_TOKEN_KEY` et lié au propriétaire ; table `google_connections` en RLS
+personne seulement ; blocs `source = 'google'` écrits seulement par `replace_google_blocks`).
+Le jeton n'est envoyé qu'à `oauth2.googleapis.com` et `www.googleapis.com/calendar/v3`. Si la
+personne décoche une permission chez Google, la connexion est refusée avec un message clair.
+
 ## Calendriers en ligne abonnés (story 3)
 
 **Profil → Calendriers en ligne** : coller le lien d'un calendrier qui se met à jour tout seul

@@ -6,7 +6,7 @@
  */
 
 export type LegendSource =
-  "manual" | "ics" | "image" | "study" | "meetup" | "outlook" | "subscription";
+  "manual" | "ics" | "image" | "study" | "meetup" | "outlook" | "subscription" | "google";
 
 export interface LegendBlock {
   source: LegendSource;
@@ -15,7 +15,8 @@ export interface LegendBlock {
   subscription?: { countsAsBusy: boolean };
 }
 
-export type LegendKind = "plan" | "etude" | "outlook" | "abonnement" | "abonnement-libre";
+export type LegendKind =
+  "plan" | "etude" | "outlook" | "google" | "abonnement" | "abonnement-libre";
 
 export interface ScheduleLegend {
   /** Lieux des blocs « à moi » (cours, travail…), dans l'ordre d'apparition ; `null` = maison. */
@@ -28,7 +29,14 @@ export interface ScheduleLegend {
   proposedStudy: boolean;
 }
 
-const KIND_ORDER: LegendKind[] = ["plan", "etude", "outlook", "abonnement", "abonnement-libre"];
+const KIND_ORDER: LegendKind[] = [
+  "plan",
+  "etude",
+  "outlook",
+  "google",
+  "abonnement",
+  "abonnement-libre",
+];
 
 function kindOf(b: LegendBlock): LegendKind | null {
   switch (b.source) {
@@ -38,6 +46,8 @@ function kindOf(b: LegendBlock): LegendKind | null {
       return "etude";
     case "outlook":
       return "outlook";
+    case "google":
+      return "google";
     case "subscription":
       return b.subscription?.countsAsBusy === false ? "abonnement-libre" : "abonnement";
     default:

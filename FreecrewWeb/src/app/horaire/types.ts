@@ -14,7 +14,7 @@ import type { BlockSpec } from "@/lib/scheduling/weeklyBlocks";
  */
 export type ScheduleBlock = BlockSpec & {
   id: string;
-  source: "manual" | "ics" | "image" | "study" | "meetup" | "outlook" | "subscription";
+  source: "manual" | "ics" | "image" | "study" | "meetup" | "outlook" | "subscription" | "google";
   /** Séance d'étude acceptée (segment 14) : déplaçable ou non. */
   movable?: boolean;
   /** Calendrier abonné de l'événement (`source = 'subscription'`). */

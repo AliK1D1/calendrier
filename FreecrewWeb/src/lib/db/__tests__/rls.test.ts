@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0023.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0024.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -141,6 +141,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0021.sql",
       "supabase/migration-0022.sql",
       "supabase/migration-0023.sql",
+      "supabase/migration-0024.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -296,13 +297,13 @@ describe("migrations (supabase/setup.sql)", () => {
       const { rows: policies } = await vide.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM pg_policies WHERE schemaname = 'public'",
       );
-      expect(policies[0].n).toBe(42);
+      expect(policies[0].n).toBe(46);
     } finally {
       await vide.close();
     }
   }, 60_000);
 
-  it("s'applique sur une base vide et crée les 15 tables avec RLS activé", async () => {
+  it("s'applique sur une base vide et crée les 16 tables avec RLS activé", async () => {
     const tables = await rows<{ relname: string; relrowsecurity: boolean }>(
       `SELECT c.relname, c.relrowsecurity FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -313,6 +314,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "busy_blocks",
       "calendar_subscriptions",
       "deadlines",
+      "google_connections",
       "group_members",
       "groups",
       "meetup_plans",
@@ -2339,6 +2341,159 @@ describe("Connecteur Outlook (migration 0014) : jeton privé, blocs « Occupé �
       await ancienne.close();
     }
   }, 60_000);
+});
+
+describe("Connecteur Google Agenda (migration 0024) : jeton privé, blocs « Occupé », déconnexion", () => {
+  const GOOGLE_BLOCKS = JSON.stringify([
+    { day: "2026-11-04", start: "10:00", end: "11:30" },
+    { day: "2026-11-05", start: "22:00", end: "24:00" },
+  ]);
+
+  async function connect(uid: string) {
+    await as(uid, () =>
+      rows(
+        "INSERT INTO google_connections (owner_id, account_email, refresh_token_enc) VALUES ($1, 'x@gmail.com', 'v1.chiffre')",
+        [uid],
+      ),
+    );
+  }
+
+  it("la connexion n'est visible et modifiable que par la personne", async () => {
+    await connect(A);
+    const g = await createGroup(A, "Le cégep");
+    await join_(B, g.code);
+    expect(await as(A, () => rows("SELECT refresh_token_enc FROM google_connections"))).toEqual([
+      { refresh_token_enc: "v1.chiffre" },
+    ]);
+    expect(await as(B, () => rows("SELECT * FROM google_connections"))).toEqual([]);
+    const maj = await as(
+      B,
+      async () =>
+        (
+          await db.query(
+            "UPDATE google_connections SET refresh_token_enc = 'pirate' WHERE owner_id = $1",
+            [A],
+          )
+        ).affectedRows,
+    );
+    expect(maj).toBe(0);
+    await expect(
+      as(B, () =>
+        rows("INSERT INTO google_connections (owner_id, refresh_token_enc) VALUES ($1, 'x')", [A]),
+      ),
+    ).rejects.toThrow();
+    await expect(as(null, () => rows("SELECT * FROM google_connections"))).rejects.toThrow();
+    // Au plus 20 agendas choisis, au moins 1.
+    await expect(
+      as(A, () => rows("UPDATE google_connections SET calendar_ids = '{}'::text[]")),
+    ).rejects.toThrow(/google_connections_calendar_ids_count/);
+    await as(A, () => rows("UPDATE google_connections SET calendar_ids = ARRAY['a', 'b']"));
+  });
+
+  it("replace_google_blocks : blocs « Google » sans titre ni lieu ; Outlook n'est pas touché", async () => {
+    await connect(A);
+    await as(A, () =>
+      rows("INSERT INTO outlook_connections (owner_id, refresh_token_enc) VALUES ($1, 'v1.o')", [
+        A,
+      ]),
+    );
+    await as(A, () =>
+      rows("SELECT public.replace_outlook_blocks($1::jsonb)", [
+        JSON.stringify([{ day: "2026-11-06", start: "08:00", end: "09:00" }]),
+      ]),
+    );
+    const [{ n }] = await as(A, () =>
+      rows<{ n: number }>("SELECT public.replace_google_blocks($1::jsonb) AS n", [GOOGLE_BLOCKS]),
+    );
+    expect(n).toBe(2);
+    expect(
+      await as(A, () =>
+        rows("SELECT title, place_id, weekday, source FROM busy_blocks ORDER BY valid_from"),
+      ),
+    ).toEqual([
+      { title: "Google", place_id: null, weekday: null, source: "google" },
+      { title: "Google", place_id: null, weekday: null, source: "google" },
+      { title: "Outlook", place_id: null, weekday: null, source: "outlook" },
+    ]);
+    // B n'a pas connecté Google : refusé.
+    await expect(
+      as(B, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [GOOGLE_BLOCKS])),
+    ).rejects.toThrow(/pas connecté/);
+    // Déconnexion : seulement les blocs Google et la connexion Google partent.
+    await as(A, () => rows("SELECT public.disconnect_google()"));
+    expect(await as(A, () => rows("SELECT source FROM busy_blocks"))).toEqual([
+      { source: "outlook" },
+    ]);
+    expect(await as(A, () => rows("SELECT * FROM google_connections"))).toEqual([]);
+  });
+
+  it("les blocs Google ne se créent, modifient ni suppriment à la main", async () => {
+    await connect(A);
+    await as(A, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [GOOGLE_BLOCKS]));
+    await expect(
+      as(A, () =>
+        rows(
+          "INSERT INTO busy_blocks (title, start_time, end_time, valid_from, source) VALUES ('x', '08:00', '09:00', '2026-11-07', 'google')",
+        ),
+      ),
+    ).rejects.toThrow();
+    const maj = await as(
+      A,
+      async () =>
+        (await db.query("UPDATE busy_blocks SET title = 'x' WHERE source = 'google'")).affectedRows,
+    );
+    const del = await as(
+      A,
+      async () => (await db.query("DELETE FROM busy_blocks WHERE source = 'google'")).affectedRows,
+    );
+    expect([maj, del]).toEqual([0, 0]);
+    await expect(
+      db.query(
+        "INSERT INTO busy_blocks (owner_id, title, start_time, end_time, weekday, source) VALUES ($1, 'x', '08:00', '09:00', 1, 'google')",
+        [A],
+      ),
+    ).rejects.toThrow(/busy_blocks_google_one_off/);
+    // Les blocs ordinaires se gèrent toujours à la main.
+    await as(A, () =>
+      rows(
+        "INSERT INTO busy_blocks (title, start_time, end_time, valid_from) VALUES ('Job', '08:00', '09:00', '2026-11-07')",
+      ),
+    );
+  });
+
+  it("réservation de la synchro : jeton et agendas, puis « trop tôt »", async () => {
+    expect(await as(A, () => rows("SELECT public.claim_google_sync(15) AS r"))).toEqual([
+      { r: { status: "none" } },
+    ]);
+    await connect(A);
+    await as(A, () => rows("UPDATE google_connections SET calendar_ids = ARRAY['ecole']"));
+    const [{ r }] = await as(A, () =>
+      rows<{ r: Record<string, unknown> }>("SELECT public.claim_google_sync(15) AS r"),
+    );
+    expect(r).toEqual({ status: "ok", refresh_token_enc: "v1.chiffre", calendar_ids: ["ecole"] });
+    expect(await as(A, () => rows("SELECT public.claim_google_sync(15) AS r"))).toEqual([
+      { r: { status: "busy" } },
+    ]);
+  });
+
+  it("les membres du groupe voient « Occupé », même si A montre ses titres", async () => {
+    await connect(A);
+    const g = await createGroup(A, "Le cégep");
+    await join_(B, g.code);
+    await as(A, () => rows("UPDATE profiles SET hide_block_titles = false WHERE id = $1", [A]));
+    await as(A, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [GOOGLE_BLOCKS]));
+    expect(
+      await as(B, () =>
+        rows("SELECT title, title_hidden FROM public.group_busy_blocks($1) WHERE owner_id = $2", [
+          g.id,
+          A,
+        ]),
+      ),
+    ).toEqual([
+      { title: "Occupé", title_hidden: true },
+      { title: "Occupé", title_hidden: true },
+    ]);
+  });
 });
 
 describe("Répétition personnalisée (story 2, migration 0015)", () => {

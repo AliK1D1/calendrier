@@ -52,6 +52,9 @@ export const schedule = {
   outlookMore: (n: number) =>
     `Plus ${n} ${n > 1 ? "blocs occupés lus" : "bloc occupé lu"} dans ton calendrier Outlook (en gris dans la grille). `,
   manageOutlook: "Gérer Outlook",
+  googleMore: (n: number) =>
+    `Plus ${n} ${n > 1 ? "blocs occupés lus" : "bloc occupé lu"} dans ton Google Agenda (en bleu-gris dans la grille). `,
+  manageGoogle: "Gérer Google Agenda",
   subscriptionsMore: (n: number) =>
     `Plus ${n} ${n > 1 ? "événements" : "événement"} de tes calendriers en ligne (en indigo dans la grille ; bordure pointillée : ne bloque pas ton temps libre). `,
   manageCalendars: "Gérer mes calendriers",
@@ -62,6 +65,7 @@ export const schedule = {
     plan: "Plan de groupe accepté",
     etude: "Séance d'étude",
     outlook: "Occupé dans Outlook",
+    google: "Occupé dans Google Agenda",
     abonnement: "Calendrier en ligne",
     "abonnement-libre": "Calendrier en ligne, ne bloque pas ton temps libre",
     proposed: "Séance proposée (pas encore acceptée)",
@@ -150,7 +154,7 @@ export const schedule = {
     replaced: (n: number) => `${n} ancien${n > 1 ? "s" : ""} remplacé${n > 1 ? "s" : ""}`,
     placesCreated: (n: number) => `${n} lieu${n > 1 ? "x" : ""} ajouté${n > 1 ? "s" : ""}`,
     done: (parts: string) => `Horaire importé : ${parts}.`,
-    outlookQ: "Ton horaire est dans Outlook ?",
+    outlookQ: "Ton horaire est dans Outlook ou Google Agenda ?",
     outlookLink: "Connecte ton compte",
     outlookAfter: " : il se met à jour tout seul.",
     linkQ: "Tu as un lien de calendrier ?",

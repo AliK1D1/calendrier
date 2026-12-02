@@ -53,6 +53,9 @@ export const schedule: typeof fr = {
   outlookMore: (n: number) =>
     `Plus ${n} busy block${n > 1 ? "s" : ""} read from your Outlook calendar (gray in the grid). `,
   manageOutlook: "Manage Outlook",
+  googleMore: (n: number) =>
+    `Plus ${n} busy block${n > 1 ? "s" : ""} read from your Google Calendar (blue-gray in the grid). `,
+  manageGoogle: "Manage Google Calendar",
   subscriptionsMore: (n: number) =>
     `Plus ${n} event${n > 1 ? "s" : ""} from your online calendars (indigo in the grid; dotted border: doesn't block your free time). `,
   manageCalendars: "Manage my calendars",
@@ -63,6 +66,7 @@ export const schedule: typeof fr = {
     plan: "Accepted group plan",
     etude: "Study session",
     outlook: "Busy in Outlook",
+    google: "Busy in Google Calendar",
     abonnement: "Online calendar",
     "abonnement-libre": "Online calendar, doesn't block your free time",
     proposed: "Suggested session (not accepted yet)",
@@ -148,7 +152,7 @@ export const schedule: typeof fr = {
     replaced: (n: number) => `${n} old one${n > 1 ? "s" : ""} replaced`,
     placesCreated: (n: number) => `${n} place${n > 1 ? "s" : ""} added`,
     done: (parts: string) => `Schedule imported: ${parts}.`,
-    outlookQ: "Is your schedule in Outlook?",
+    outlookQ: "Is your schedule in Outlook or Google Calendar?",
     outlookLink: "Connect your account",
     outlookAfter: ": it updates by itself.",
     linkQ: "Do you have a calendar link?",

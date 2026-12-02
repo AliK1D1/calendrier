@@ -43,6 +43,9 @@ export const travelModeEnum = pgEnum("travel_mode", ["walk", "bike", "transit", 
  * `outlook` : temps occupé lu dans le calendrier Outlook de la personne (connecteur Outlook) ;
  * bloc ponctuel sans titre ni lieu, remplacé à chaque synchronisation
  * (`replace_outlook_blocks`, migration 0014).
+ * `google` : temps occupé lu dans Google Agenda (connecteur Google, migration 0024) ; comme
+ * `outlook` : bloc ponctuel sans titre ni lieu, remplacé à chaque synchronisation
+ * (`replace_google_blocks`).
  * `subscription` : événement d'un calendrier en ligne abonné (story 3) qui compte comme
  * occupé ; copie de `subscription_events`, écrite seulement par la BD
  * (`replace_subscription_events`, `set_subscription_busy`, migration 0017).
@@ -55,6 +58,7 @@ export const blockSourceEnum = pgEnum("block_source", [
   "meetup",
   "outlook",
   "subscription",
+  "google",
 ]);
 
 /** Rôle dans un groupe. */
@@ -251,6 +255,11 @@ export const busyBlocks = pgTable(
     check(
       "busy_blocks_outlook_one_off",
       sql`${t.source}::text <> 'outlook' or (${t.weekday} is null and ${t.place_id} is null)`,
+    ),
+    // Connecteur Google : comme Outlook, ponctuel et sans lieu.
+    check(
+      "busy_blocks_google_one_off",
+      sql`${t.source}::text <> 'google' or (${t.weekday} is null and ${t.place_id} is null)`,
     ),
     // Story 3 : un bloc d'abonnement vient d'un calendrier abonné, sans lieu (la maison).
     check(
@@ -612,6 +621,42 @@ export const outlookConnections = pgTable(
 );
 
 /**
+ * Connexion Google Agenda d'une personne (connecteur Google, migration 0024). Même principe
+ * que `outlook_connections` : jeton de rafraîchissement chiffré par le serveur de l'app (clé
+ * `GOOGLE_TOKEN_KEY`), visible seulement par la personne (RLS). `calendar_ids` : calendriers
+ * lus (`null` : ses propres calendriers, choisis automatiquement à chaque synchro).
+ */
+export const googleConnections = pgTable(
+  "google_connections",
+  {
+    owner_id: uuid("owner_id")
+      .primaryKey()
+      .default(sql`auth.uid()`)
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    account_email: text("account_email").notNull().default(""),
+    refresh_token_enc: text("refresh_token_enc").notNull(),
+    calendar_ids: text("calendar_ids").array(),
+    last_attempt_at: timestamp("last_attempt_at", { withTimezone: true, mode: "string" }),
+    last_synced_at: timestamp("last_synced_at", { withTimezone: true, mode: "string" }),
+    last_sync_error: text("last_sync_error").notNull().default(""),
+    sync_started_at: timestamp("sync_started_at", { withTimezone: true, mode: "string" }),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("google_connections_email_length", sql`length(${t.account_email}) <= 320`),
+    check(
+      "google_connections_token_length",
+      sql`length(${t.refresh_token_enc}) between 1 and 16000`,
+    ),
+    check(
+      "google_connections_calendar_ids_count",
+      sql`${t.calendar_ids} is null or (cardinality(${t.calendar_ids}) between 1 and 20 and length(array_to_string(${t.calendar_ids}, ',')) <= 20000)`,
+    ),
+    check("google_connections_error_length", sql`length(${t.last_sync_error}) <= 300`),
+  ],
+);
+
+/**
  * Calendrier en ligne abonné (story 3) : lien iCalendar (`kind = 'ics'`, `url` en http(s) ;
  * « webcal:// » est changé en « https:// » par l'app) ou calendrier du compte Outlook connecté
  * (`kind = 'outlook'`, `outlook_calendar_id`). Au plus 10 par personne. Visible et
@@ -750,6 +795,7 @@ export type DeadlineRow = typeof deadlines.$inferSelect;
 export type StudyPreferencesRow = typeof studyPreferences.$inferSelect;
 export type AvailabilitySlotRow = typeof availabilitySlots.$inferSelect;
 export type OutlookConnectionRow = typeof outlookConnections.$inferSelect;
+export type GoogleConnectionRow = typeof googleConnections.$inferSelect;
 export type CalendarSubscriptionRow = typeof calendarSubscriptions.$inferSelect;
 export type SubscriptionEventRow = typeof subscriptionEvents.$inferSelect;
 export type PushTokenRow = typeof pushTokens.$inferSelect;

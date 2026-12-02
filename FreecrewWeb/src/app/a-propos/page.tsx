@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowLeft, Check, Server, ShieldCheck } from "lucide-react";
+import { Caveat } from "next/font/google";
 import Link from "next/link";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -7,6 +8,9 @@ import { LogoMark } from "@/components/logo-mark";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/** Écriture manuscrite, seulement pour la signature de la lettre du créateur. */
+const signature = Caveat({ subsets: ["latin"], weight: "600", display: "swap" });
 
 // La langue vient d'un témoin et le bouton du bas dépend de la session.
 export const dynamic = "force-dynamic";
@@ -76,27 +80,20 @@ export default async function APropos() {
         <h2 id="createur" className="titre-section">
           {a.creatorTitle}
         </h2>
-        <div className="rangee flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5">
-          <div className="flex items-center gap-3 sm:w-36 sm:shrink-0 sm:flex-col sm:items-center sm:gap-2">
-            <span
-              aria-hidden
-              className="bg-primary/10 text-primary font-display flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold"
-            >
-              {a.creatorName.charAt(0)}
-            </span>
-            <div className="flex flex-col sm:items-center sm:text-center">
-              <p className="font-semibold">{a.creatorName}</p>
-              <p className="text-muted-foreground text-sm">{a.creatorRole}</p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            {a.creatorText.map((phrase) => (
-              <p key={phrase} className="text-muted-foreground text-sm sm:text-base">
-                {phrase}
-              </p>
-            ))}
-          </div>
-        </div>
+        <article className="rangee flex max-w-2xl flex-col gap-4 p-5 sm:p-7">
+          {a.creatorText.map((phrase) => (
+            <p key={phrase} className="text-foreground/85 leading-relaxed sm:text-lg">
+              {phrase}
+            </p>
+          ))}
+          <footer className="mt-2 flex flex-col items-end gap-0.5 text-right">
+            <p className="text-muted-foreground text-sm italic">{a.creatorSignoff}</p>
+            <p className={`${signature.className} text-primary -rotate-2 text-5xl leading-none`}>
+              {a.creatorName}
+            </p>
+            <p className="text-muted-foreground text-xs">{a.creatorRole}</p>
+          </footer>
+        </article>
       </section>
 
       <section aria-labelledby="donnees" className="flex flex-col gap-8">

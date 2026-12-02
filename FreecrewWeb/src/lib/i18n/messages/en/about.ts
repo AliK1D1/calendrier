@@ -40,6 +40,7 @@ export const about: Messages["about"] = {
     "Other apps just tell you when you're free. Like, I've got a one-hour break at school? Don't suggest chilling with my friend in Montreal, I don't have time for that.",
     "So I built Freecrew: it checks everyone's schedule and travel time, then suggests a time that actually works. Basically, fewer texts, more hangouts.",
   ],
+  creatorSignoff: "See you at the next hangout,",
 
   dataTitle: "Your data, plainly",
   dataIntro:

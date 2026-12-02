@@ -9,6 +9,8 @@ export const auth = {
   signIn: "Se connecter",
   noAccount: "Pas encore de compte ?",
   createAccount: "Créer un compte",
+  /** Lien vers /a-propos sous les écrans de connexion et d'inscription (App Store 5.1.1). */
+  privacyLink: "Politique de confidentialité",
   created: "Compte créé ! Tu peux maintenant te connecter.",
   createdConfirm:
     "Compte créé, mais Supabase demande encore une confirmation par courriel : l'administrateur de l'app doit désactiver « Confirm email » (voir le README).",

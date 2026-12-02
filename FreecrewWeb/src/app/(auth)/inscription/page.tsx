@@ -50,6 +50,11 @@ export default async function Inscription({ searchParams }: { searchParams: Sear
           <SignupForm next={next} configured={configured} />
         </CardContent>
       </Card>
+      <p className="text-muted-foreground text-center text-xs">
+        <Link href="/a-propos" className="hover:text-foreground underline underline-offset-4">
+          {t.auth.privacyLink}
+        </Link>
+      </p>
     </main>
   );
 }

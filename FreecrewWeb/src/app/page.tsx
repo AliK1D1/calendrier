@@ -113,6 +113,9 @@ export default async function Accueil() {
         <Link href="/a-propos" className="hover:text-foreground underline-offset-4 hover:underline">
           {t.common.nav.about}
         </Link>
+        <Link href="/aide" className="hover:text-foreground underline-offset-4 hover:underline">
+          {t.common.nav.help}
+        </Link>
       </footer>
     </main>
   );
@@ -275,6 +278,9 @@ async function AccueilConnecte({ supabase, user }: { supabase: SupabaseClient; u
             className="hover:text-foreground underline-offset-4 hover:underline"
           >
             {t.common.nav.about}
+          </Link>
+          <Link href="/aide" className="hover:text-foreground underline-offset-4 hover:underline">
+            {t.common.nav.help}
           </Link>
           <form action="/auth/deconnexion" method="post">
             <Button type="submit" variant="ghost" size="sm">

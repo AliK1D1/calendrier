@@ -6,6 +6,8 @@
 import { ownText } from "./lookup";
 
 export const EN_TEXTS: Record<string, string> = {
+  "Cet agenda Google n'existe plus. Choisis-en un autre.":
+    "This Google calendar no longer exists. Pick another one.",
   "Google Agenda n'est pas encore configuré sur ce site.":
     "Google Calendar isn't set up on this site yet.",
   "Google Agenda n'est pas connecté.": "Google Calendar is not connected.",

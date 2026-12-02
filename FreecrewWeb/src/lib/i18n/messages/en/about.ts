@@ -75,8 +75,8 @@ export const about: Messages["about"] = {
       text: "Travel mode, hours when you don't go out, study preferences, upcoming exams and assignments.",
     },
     {
-      label: "If you connect Outlook",
-      text: "Your Outlook address, the chosen calendar's name and an encrypted access token (AES-256).",
+      label: "If you connect Outlook or Google Calendar",
+      text: "The account address, the chosen calendars, an encrypted access token (AES-256), and for the next 8 weeks the title, start and end of your busy events. Never their place, description or guests.",
     },
     {
       label: "If you use the mobile app",
@@ -98,7 +98,7 @@ export const about: Messages["about"] = {
     },
     {
       label: "Only you, never the group",
-      text: "Your exams and assignments, study preferences, Outlook connection, subscribed calendar links and email.",
+      text: "Your exams and assignments, study preferences, Outlook and Google Calendar connections (and their event titles: the group only sees “Busy”), subscribed calendar links and email.",
     },
     {
       label: "Everyone else",
@@ -143,6 +143,11 @@ export const about: Messages["about"] = {
       text: "Freecrew reads your calendar read-only and never writes to it. You can disconnect Outlook at any time in Profile.",
     },
     {
+      name: "Google (Google Calendar)",
+      role: "Only if you connect it",
+      text: "Freecrew reads your events read-only (title, start, end) to fill your schedule, and never writes to your calendar. This data is used only for that: it is never sold, shared, used for ads or used to train AI. You can disconnect Google Calendar at any time in Profile (everything is erased), and remove access in your Google account.",
+    },
+    {
       name: "Subscribed calendars (.ics)",
       role: "Only if you add one",
       text: "Our server downloads the link you gave to read your events. Nothing is sent to that site.",
@@ -159,7 +164,7 @@ export const about: Messages["about"] = {
     "Edit or delete your blocks, places and availability whenever you want.",
     "Hide or show your block titles to the group (Profile, Privacy).",
     "Leave a group: you drop out of its searches.",
-    "Disconnect Outlook or remove a subscribed calendar: its events are erased from the app.",
+    "Disconnect Outlook or Google Calendar, or remove a subscribed calendar: its events are erased from the app.",
   ],
 
   limitsTitle: "What we don't promise",

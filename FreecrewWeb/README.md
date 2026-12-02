@@ -692,10 +692,11 @@ Sécurité et confidentialité (`src/lib/outlook/`, migration 0014) :
   `OUTLOOK_TOKEN_KEY` connue du serveur seulement, lié au propriétaire). Le jeton d'accès (1 h)
   n'est jamais enregistré. Rien de tout ça n'arrive au navigateur.
 - Table `outlook_connections` : RLS, lisible et modifiable **par la personne seulement**.
-- On ne demande à Graph que début, fin, « toute la journée », `showAs` et annulation : aucun
-  titre, lieu, description ni participant n'est lu ni enregistré. Les blocs s'appellent
-  « Outlook » (`source = 'outlook'`), sont ponctuels, sans lieu, et ne s'écrivent que par
-  `replace_outlook_blocks` (remplacement complet en une transaction, 500 au plus).
+- On ne demande à Graph que début, fin, « toute la journée », `showAs`, annulation et titre
+  (`subject`) : aucun lieu, description ni participant n'est lu ni enregistré. Depuis la
+  migration 0025, chaque bloc porte le titre de son événement (« Outlook » s'il n'en a pas),
+  montré seulement à la personne ; `source = 'outlook'`, ponctuel, sans lieu, écrit seulement
+  par `replace_outlook_blocks` (remplacement complet en une transaction, 500 au plus).
 - Le jeton n'est envoyé qu'à `graph.microsoft.com` (un « nextLink » qui pointerait ailleurs est
   refusé). Délai de 10 s par appel.
 - Pourquoi pas de synchro quand l'app est fermée : il faudrait que le serveur lise les jetons
@@ -709,20 +710,21 @@ simulé), `rls.test.ts` (RLS, fonctions, migration 0014 sur une base existante).
 ## Google Agenda (connecteur, facultatif)
 
 Profil → **Google Agenda** → « Connecter Google Agenda » : la personne autorise Freecrew à lire
-ses **heures occupées** dans Google Agenda, et elles comptent comme du temps occupé partout
+ses **événements** (heures et titre) dans Google Agenda, et ils comptent comme du temps occupé partout
 (horaire, recherche de moments, planificateur d'étude). Ce n'est **pas** la connexion au site
 par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + mot de passe.
 
-| Question                  | Choix                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Où ?                      | Page **Profil**, carte « Google Agenda » (`#google`)                                                                      |
-| Permissions Google        | `calendar.freebusy` (heures occupées) + `calendar.calendarlist.readonly` (noms des agendas) + `openid email`              |
-| Agendas lus               | Par défaut : ceux dont la personne est propriétaire ; « Choisir les agendas » pour en cocher 1 à 20 (aussi les partagés)  |
-| Ce que l'app voit         | Début et fin des moments occupés, **jamais** le titre, le lieu, la description ni les invités (Google ne les donne pas)   |
-| Événements « Disponible » | Ignorés (comme dans Google Agenda) ; refusés : ignorés                                                                    |
-| Ce que les autres voient  | « Occupé » et l'heure                                                                                                     |
-| Synchro                   | Comme Outlook : aux 15 min quand l'app est ouverte, + bouton (1 fois/min), 8 semaines (2 appels `freeBusy` de 4 semaines) |
-| Déconnexion               | Supprime tout de suite la connexion (jeton) et tous les blocs Google                                                      |
+| Question                  | Choix                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Où ?                      | Page **Profil**, carte « Google Agenda » (`#google`)                                                                               |
+| Permissions Google        | `calendar.events.readonly` (événements, lecture seule) + `calendar.calendarlist.readonly` (noms des agendas) + `openid email`      |
+| Agendas lus               | Par défaut : ceux dont la personne est propriétaire ; « Choisir les agendas » pour en cocher 1 à 20 (aussi les partagés)           |
+| Ce que l'app lit          | Début, fin, titre, « Occupé/Disponible », annulé, refusé ; **jamais** le lieu, la description ni les invités (champs non demandés) |
+| Titre                     | Montré à la personne dans son horaire (migration 0025) ; les groupes voient toujours « Occupé »                                    |
+| Événements « Disponible » | Ignorés (comme dans Google Agenda) ; refusés : ignorés                                                                             |
+| Ce que les autres voient  | « Occupé » et l'heure                                                                                                              |
+| Synchro                   | Comme Outlook : aux 15 min quand l'app est ouverte, + bouton (1 fois/min), 8 semaines (2 appels `freeBusy` de 4 semaines)          |
+| Déconnexion               | Supprime tout de suite la connexion (jeton) et tous les blocs Google                                                               |
 
 **Mise en place (une fois, par l'admin du site)** :
 
@@ -732,7 +734,7 @@ par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + m
    d'assistance, logo facultatif, page d'accueil `https://calendrier-opal.vercel.app`,
    politique de confidentialité `https://calendrier-opal.vercel.app/a-propos`. **Audience** :
    **External**.
-4. **Data Access → Add or remove scopes** : `.../auth/calendar.freebusy`,
+4. **Data Access → Add or remove scopes** : `.../auth/calendar.events.readonly`,
    `.../auth/calendar.calendarlist.readonly`, `openid`, `.../auth/userinfo.email`.
 5. **Clients → Create client** : type **Web application** ; **Authorized redirect URIs** :
    `https://calendrier-opal.vercel.app/api/google/callback` et
@@ -741,7 +743,7 @@ par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + m
 7. Variables (local : `.env.local` ; Vercel : Settings → Environment Variables, puis
    **Redeploy**) : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY`. Ne pas
    changer `GOOGLE_TOKEN_KEY` ensuite.
-8. Supabase → SQL Editor : coller `supabase/migration-0024.sql` → **Run**.
+8. Supabase → SQL Editor : coller `supabase/migration-0024.sql` puis `migration-0025.sql` → **Run**.
 
 Limites de Google à connaître (les deux permissions sont « sensibles ») :
 

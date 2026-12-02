@@ -176,6 +176,13 @@
       "when": 1796226898686,
       "tag": "0024_google_connector",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796230431067,
+      "tag": "0025_connector_titles",
+      "breakpoints": true
     }
   ]
 }

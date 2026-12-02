@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   allDayRange,
+  BLOCK_TITLE_MAX,
+  cleanEventTitle,
   countsAsBusy,
   type ExternalBusyEvent,
   isSyncDue,
@@ -9,6 +11,7 @@ import {
   outlookEventsToDayPieces,
   outlookSyncRange,
   rangeInstants,
+  titledEventsToDayPieces,
 } from "../outlookBusy";
 
 const RANGE = { from: "2026-11-02", to: "2026-12-27" };
@@ -229,5 +232,87 @@ describe("allDayRange", () => {
       from: "2026-11-04",
       to: "2026-11-04",
     });
+  });
+});
+
+describe("titledEventsToDayPieces (titres des connecteurs)", () => {
+  const at = (iso: string) => new Date(iso);
+
+  it("un bloc par événement, avec son titre ; sans titre : le titre de secours", () => {
+    const { pieces, truncated } = titledEventsToDayPieces(
+      [
+        {
+          kind: "timed",
+          start: at("2026-11-04T13:10:00Z"),
+          end: at("2026-11-04T16:00:00Z"),
+          title: "Chimie",
+        },
+        {
+          kind: "timed",
+          start: at("2026-11-04T15:00:00Z"),
+          end: at("2026-11-04T17:00:00Z"),
+          title: "  Job\n soir ",
+        },
+        { kind: "timed", start: at("2026-11-05T15:00:00Z"), end: at("2026-11-05T16:00:00Z") },
+      ],
+      RANGE,
+      { fallbackTitle: "Google" },
+    );
+    expect(truncated).toBe(false);
+    // Des titres différents qui se chevauchent restent deux blocs.
+    expect(pieces).toEqual([
+      { day: "2026-11-04", startMinute: 8 * 60 + 10, endMinute: 11 * 60, title: "Chimie" },
+      { day: "2026-11-04", startMinute: 10 * 60, endMinute: 12 * 60, title: "Job soir" },
+      { day: "2026-11-05", startMinute: 10 * 60, endMinute: 11 * 60, title: "Google" },
+    ]);
+  });
+
+  it("même titre qui se touche ou se chevauche le même jour : fusionné ; coupé à minuit", () => {
+    const { pieces } = titledEventsToDayPieces(
+      [
+        {
+          kind: "timed",
+          start: at("2026-11-04T15:00:00Z"),
+          end: at("2026-11-04T16:00:00Z"),
+          title: "Cours",
+        },
+        {
+          kind: "timed",
+          start: at("2026-11-04T16:00:00Z"),
+          end: at("2026-11-04T17:00:00Z"),
+          title: "Cours",
+        },
+        // 22 h → 1 h le lendemain (heure de Toronto).
+        {
+          kind: "timed",
+          start: at("2026-11-07T03:00:00Z"),
+          end: at("2026-11-07T06:00:00Z"),
+          title: "Party",
+        },
+        { kind: "allDay", firstDay: "2026-11-10", lastDay: "2026-11-10", title: "Congé" },
+      ],
+      RANGE,
+      { fallbackTitle: "Outlook" },
+    );
+    expect(pieces).toEqual([
+      { day: "2026-11-04", startMinute: 600, endMinute: 720, title: "Cours" },
+      { day: "2026-11-06", startMinute: 22 * 60, endMinute: 24 * 60, title: "Party" },
+      { day: "2026-11-07", startMinute: 0, endMinute: 60, title: "Party" },
+      { day: "2026-11-10", startMinute: 0, endMinute: 24 * 60, title: "Congé" },
+    ]);
+  });
+
+  it("titre de 100 caractères au plus ; au-delà de maxBlocks : les plus proches", () => {
+    expect(cleanEventTitle("x".repeat(150), "Google")).toHaveLength(BLOCK_TITLE_MAX);
+    expect(cleanEventTitle("   ", "Google")).toBe("Google");
+    const events = [3, 1, 2].map((d) => ({
+      kind: "timed" as const,
+      start: at(`2026-11-0${d + 2}T15:00:00Z`),
+      end: at(`2026-11-0${d + 2}T16:00:00Z`),
+      title: `J${d}`,
+    }));
+    const r = titledEventsToDayPieces(events, RANGE, { fallbackTitle: "Google", maxBlocks: 2 });
+    expect(r.truncated).toBe(true);
+    expect(r.pieces.map((p) => p.title)).toEqual(["J1", "J2"]);
   });
 });

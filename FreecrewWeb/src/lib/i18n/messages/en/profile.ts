@@ -100,7 +100,7 @@ export const profile: typeof fr = {
   outlook: {
     title: "Outlook calendar",
     description:
-      "Connect your Outlook calendar (personal or work/school account): your events count as busy time, without typing them in. Read only: the app never writes to your Outlook. Your friends only see “Busy”, never the titles or places.",
+      "Connect your Outlook calendar (personal or work/school account): your events count as busy time, without typing them in. Read only: the app never writes to your Outlook. You see your event titles in your schedule; your friends only see “Busy”, never the titles or places.",
     intro:
       "We read your main calendar (you can pick another one), from this week to 8 weeks later. Sync runs every 15 minutes while the app is open, and when you click “Refresh”.",
     connect: "Connect Outlook",
@@ -136,7 +136,7 @@ export const profile: typeof fr = {
   google: {
     title: "Google Calendar",
     description:
-      "Connect your Google Calendar: your events count as busy time, without typing them in. The app only reads your busy hours, never titles, places or guests, and never writes to your calendar. Your friends only see “Busy”.",
+      "Connect your Google Calendar: your events count as busy time, without typing them in. The app reads the title and times of your events (read only, never the place, description or guests) and never writes to your calendar. You see the titles in your schedule; your friends only see “Busy”.",
     intro:
       "We read your own calendars (you can pick which ones), from this week to 8 weeks later. Sync runs every 15 minutes while the app is open, and when you click “Refresh”. At Google, tick both access boxes.",
     connect: "Connect Google Calendar",

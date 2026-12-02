@@ -389,6 +389,7 @@ function microsoft(options: { tokenError?: string; rotate?: boolean } = {}) {
         value: [
           {
             showAs: "busy",
+            subject: "Chimie",
             start: { dateTime: "2026-11-04T15:00:00.0000000", timeZone: "UTC" },
             end: { dateTime: "2026-11-04T16:30:00.0000000", timeZone: "UTC" },
           },
@@ -418,19 +419,23 @@ function connected(store: FakeStore, token = "jeton-initial") {
 }
 
 describe("syncOutlook", () => {
-  it("remplace les blocs par les heures occupées (sans titre), note la réussite", async () => {
+  it("remplace les blocs par les événements occupés, avec leur titre, note la réussite", async () => {
     const store = new FakeStore();
     connected(store);
     const net = microsoft();
     const r = await syncOutlook(deps(store, net), { manual: false });
     expect(r).toEqual({ status: "synced", blocks: 1, truncated: false });
-    expect(store.blocks).toEqual([{ day: "2026-11-04", start: "10:00", end: "11:30" }]);
+    expect(store.blocks).toEqual([
+      { day: "2026-11-04", start: "10:00", end: "11:30", title: "Chimie" },
+    ]);
     expect(store.claims).toEqual([15]);
     expect(store.finished).toEqual([{ ok: true, at: NOW.toISOString() }]);
     // Plage demandée : lundi 2 nov. 0 h → lundi 28 déc. 0 h (heure de Toronto).
     const view = new URL(net.calls.find((c) => c.url.includes("calendarView"))!.url);
     expect(view.searchParams.get("startDateTime")).toBe("2026-11-02T05:00:00.000Z");
     expect(view.searchParams.get("endDateTime")).toBe("2026-12-28T05:00:00.000Z");
+    // Le titre est demandé, jamais le lieu ni les participants.
+    expect(view.searchParams.get("$select")).toBe("start,end,isAllDay,showAs,isCancelled,subject");
   });
 
   it("enregistre le nouveau jeton (chiffré) quand Microsoft le renouvelle", async () => {
@@ -463,7 +468,7 @@ describe("syncOutlook", () => {
   it("accès retiré : erreur notée, blocs gardés, il faut reconnecter", async () => {
     const store = new FakeStore();
     connected(store);
-    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00" }];
+    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00", title: "Outlook" }];
     const r = await syncOutlook(deps(store, microsoft({ tokenError: "invalid_grant" })), {
       manual: true,
     });
@@ -569,14 +574,14 @@ describe("revue Outlook 1 : appels à Microsoft limités par personne", () => {
   it("synchro au-delà de la limite (délai de la BD contourné) : rien n'est appelé, blocs gardés", async () => {
     const store = new FakeStore();
     connected(store);
-    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00" }];
+    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00", title: "Outlook" }];
     const net = microsoft({ rotate: false });
     const make = limited(store, net, { t: 0 });
     for (let i = 0; i < OUTLOOK_TOKEN_REFRESHES_PER_MINUTE; i++) {
       expect(await syncOutlook(make(), { manual: true })).toMatchObject({ status: "synced" });
     }
     const before = net.calls.length;
-    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00" }];
+    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00", title: "Outlook" }];
     const r = await syncOutlook(make(), { manual: true });
     expect(r).toMatchObject({ status: "error", reauth: false });
     expect(net.calls.length).toBe(before);

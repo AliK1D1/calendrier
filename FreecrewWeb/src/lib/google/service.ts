@@ -3,24 +3,25 @@
  * le connecteur Outlook (src/lib/outlook/service.ts) : aucun accès BD direct ici (un
  * `GoogleStore` injecté), le réseau par un `fetch` injecté, l'heure par `now`.
  *
- * Synchronisation : on lit les heures occupées des 8 semaines à venir (à partir du lundi de
- * la semaine en cours) et on **remplace** tous les blocs Google de la personne par des blocs
- * « Google » sans titre ni lieu. Automatique au plus aux 15 min quand l'app est ouverte, ou
+ * Synchronisation : on lit les événements des 8 semaines à venir (à partir du lundi de la
+ * semaine en cours) et on **remplace** tous les blocs Google de la personne par un bloc par
+ * événement, avec son titre (vu seulement par la personne : les groupes voient « Occupé »),
+ * sans lieu. Automatique au plus aux 15 min quand l'app est ouverte, ou
  * par le bouton « Actualiser » (au plus une fois par minute).
  */
 import { decryptSecret, encryptSecret } from "@/lib/outlook/crypto";
 import {
   OUTLOOK_AUTO_SYNC_MINUTES,
   OUTLOOK_MANUAL_SYNC_MINUTES,
-  outlookEventsToDayPieces,
   outlookSyncRange,
   rangeInstants,
+  titledEventsToDayPieces,
 } from "@/lib/scheduling/outlookBusy";
 import { formatClock } from "@/lib/scheduling/weeklyBlocks";
 
 import {
   defaultCalendarIds,
-  getGoogleBusy,
+  getGoogleEvents,
   GOOGLE_MAX_CALENDARS,
   type GoogleCalendar,
   listGoogleCalendars,
@@ -33,7 +34,7 @@ import {
   GoogleError,
   refreshGoogleTokens,
   SCOPE_CALENDAR_LIST,
-  SCOPE_FREEBUSY,
+  SCOPE_EVENTS,
 } from "./oauth";
 
 /**
@@ -42,12 +43,16 @@ import {
  */
 export const googleRefreshTokenAad = (ownerId: string) => `google-refresh:${ownerId}`;
 
-/** Bloc envoyé à `replace_google_blocks`. */
+/** Bloc envoyé à `replace_google_blocks` (migration 0025 : avec son titre). */
 export interface GoogleBlockRow {
   day: string;
   start: string;
   end: string;
+  title: string;
 }
+
+/** Titre d'un événement Google sans titre. */
+export const GOOGLE_FALLBACK_TITLE = "Google";
 
 export type GoogleClaimResult =
   | { status: "none" | "recent" | "busy" }
@@ -129,20 +134,22 @@ async function pullAndReplace(
       ? calendarIds
       : defaultCalendarIds(await listGoogleCalendars(deps.fetch, accessToken));
   const range = outlookSyncRange(deps.now());
-  const { events, failed } = await getGoogleBusy(
-    deps.fetch,
-    accessToken,
-    ids,
-    rangeInstants(range),
-  );
-  const { pieces, truncated } = outlookEventsToDayPieces(events, range);
+  const {
+    events,
+    failed,
+    truncated: tooManyPages,
+  } = await getGoogleEvents(deps.fetch, accessToken, ids, rangeInstants(range));
+  const { pieces, truncated } = titledEventsToDayPieces(events, range, {
+    fallbackTitle: GOOGLE_FALLBACK_TITLE,
+  });
   const rows = pieces.map((p) => ({
     day: p.day,
     start: formatClock(p.startMinute),
     end: formatClock(p.endMinute),
+    title: p.title,
   }));
   const blocks = await deps.store.replaceBlocks(rows);
-  return { blocks, truncated, failedCalendars: failed.length };
+  return { blocks, truncated: truncated || tooManyPages, failedCalendars: failed.length };
 }
 
 /**
@@ -190,7 +197,7 @@ export async function completeGoogleConnection(
   try {
     const tokens = await exchangeGoogleCode(deps.config, deps.fetch, params);
     // Google laisse décocher chaque permission : sans les deux, rien ne marcherait.
-    if (!tokens.scopes.includes(SCOPE_FREEBUSY) || !tokens.scopes.includes(SCOPE_CALENDAR_LIST)) {
+    if (!tokens.scopes.includes(SCOPE_EVENTS) || !tokens.scopes.includes(SCOPE_CALENDAR_LIST)) {
       return { ok: false, message: MISSING_SCOPES, missingScopes: true };
     }
     if (!tokens.refreshToken) {

@@ -3,6 +3,7 @@
  * vrai : chaque affirmation correspond au code (RLS dans supabase/setup.sql, appels externes
  * dans src/lib/travel, src/lib/geocoding, src/lib/outlook, migration 0023 pour Expo). Si un
  * service change, corriger ce texte aussi (et l'anglais).
+ * Suppression du compte : delete_my_account() (migration 0026). Contact : CONTACT_EMAIL (src/lib/contact.ts).
  */
 export const about = {
   metaTitle: "À propos et tes données",
@@ -172,6 +173,34 @@ export const about = {
     "Quitter un groupe : tu disparais de ses calculs.",
     "Déconnecter Outlook ou Google Agenda, ou retirer un calendrier abonné : leurs événements sont effacés de l'app.",
   ],
+
+  keepTitle: "Combien de temps on garde tes données",
+  keep: [
+    "Tes données sont gardées tant que ton compte existe, parce que l'app en a besoin pour marcher. Il n'y a pas d'effacement automatique après un certain temps : un vieux plan ou un bloc passé reste là jusqu'à ce que tu l'effaces ou que tu supprimes ton compte.",
+    "Les événements d'Outlook, de Google Agenda et de tes calendriers abonnés sont remplacés au complet à chaque mise à jour : les anciennes copies ne sont pas gardées.",
+    "Au plus 10 jetons de notification sont gardés par compte (un par téléphone) : les plus vieux sont effacés.",
+    "Quand tu supprimes ton compte, tout est effacé tout de suite.",
+  ],
+
+  deleteTitle: "Supprimer ton compte",
+  deleteHow:
+    "Sur le site, va dans Profil, tout en bas : « Supprimer mon compte ». Dans l'app mobile, c'est dans l'onglet Profil, sous « Se déconnecter ». Tu confirmes, et c'est fait.",
+  deleteWhat: [
+    "Ton compte et tout ce qui est à toi sont effacés tout de suite et pour de bon : horaire, lieux, disponibilités, examens et travaux, préférences, votes, connexions Outlook et Google Agenda (et leurs jetons), calendriers abonnés et jetons de notification.",
+    "Les plans que tu as proposés sont effacés pour tout le monde, avec leurs votes.",
+    "Les groupes que tu as créés continuent sans toi : un autre membre en devient l'admin. Un groupe est effacé seulement si tu en étais le dernier membre.",
+    "Il n'y a pas de délai pour changer d'idée : on ne peut pas récupérer un compte supprimé.",
+    "L'accès donné à Google ou à Microsoft n'est pas retiré de leur côté : tu peux le retirer dans les réglages de ton compte Google ou Microsoft.",
+  ],
+
+  contactTitle: "Nous joindre",
+  contactText:
+    "Une question sur tes données, une demande pour les voir, les corriger ou les effacer, ou un problème ? Écris-nous :",
+  contactNone:
+    "L'adresse de contact n'est pas encore affichée ici. En attendant, passe par la page d'aide.",
+  contactOfficer:
+    "Le responsable de la protection des renseignements personnels de Freecrew est Ali, celui qui code l'app.",
+  contactHelp: "Page d'aide",
 
   limitsTitle: "Ce qu'on ne promet pas",
   limits: [

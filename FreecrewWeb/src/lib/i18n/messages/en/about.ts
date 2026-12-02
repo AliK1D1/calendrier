@@ -76,7 +76,7 @@ export const about: Messages["about"] = {
     },
     {
       label: "If you connect Outlook or Google Calendar",
-      text: "The account address, the chosen calendars, an encrypted access token (AES-256), and for the next 8 weeks the title, start and end of your busy events. Never their place, description or guests.",
+      text: "The account address, the chosen calendars, an encrypted access token (AES-256), and for the next 8 weeks the title, start and end of your busy events. Never their place, description or guests. If you pick where a title happens (“Chemistry” → your college), the app remembers that choice.",
     },
     {
       label: "If you use the mobile app",

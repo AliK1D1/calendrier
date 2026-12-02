@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0026.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0027.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -144,6 +144,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0024.sql",
       "supabase/migration-0025.sql",
       "supabase/migration-0026.sql",
+      "supabase/migration-0027.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -299,13 +300,13 @@ describe("migrations (supabase/setup.sql)", () => {
       const { rows: policies } = await vide.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM pg_policies WHERE schemaname = 'public'",
       );
-      expect(policies[0].n).toBe(46);
+      expect(policies[0].n).toBe(47);
     } finally {
       await vide.close();
     }
   }, 60_000);
 
-  it("s'applique sur une base vide et crée les 16 tables avec RLS activé", async () => {
+  it("s'applique sur une base vide et crée les 17 tables avec RLS activé", async () => {
     const tables = await rows<{ relname: string; relrowsecurity: boolean }>(
       `SELECT c.relname, c.relrowsecurity FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -315,6 +316,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "availability_slots",
       "busy_blocks",
       "calendar_subscriptions",
+      "connector_places",
       "deadlines",
       "google_connections",
       "group_members",
@@ -2518,6 +2520,89 @@ describe("Connecteur Google Agenda (migration 0024) : jeton privé, blocs « Occ
       ),
     );
     expect(seen).toEqual([{ title: "Occupé" }]);
+  });
+
+  it("migration 0027 : un lieu par titre, retenu à la synchro suivante, privé", async () => {
+    await connect(A);
+    await as(A, () =>
+      rows("INSERT INTO outlook_connections (owner_id, refresh_token_enc) VALUES ($1, 'v1.o')", [
+        A,
+      ]),
+    );
+    const cegep = await seedSchedule(A, "Manuel");
+    const lieuDeB = await seedSchedule(B, "De B");
+    const events = JSON.stringify([
+      { day: "2026-11-04", start: "08:10", end: "11:00", title: "Chimie" },
+      { day: "2026-11-05", start: "08:10", end: "11:00", title: "Chimie" },
+      { day: "2026-11-05", start: "13:00", end: "14:00", title: "Dentiste" },
+    ]);
+    await as(A, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [events]));
+    await as(A, () => rows("SELECT public.replace_outlook_blocks($1::jsonb)", [events]));
+    const placesOf = () =>
+      as(A, () =>
+        rows<{ source: string; title: string; place_id: string | null }>(
+          `SELECT source::text AS source, title, place_id FROM busy_blocks
+           WHERE source IN ('google', 'outlook') ORDER BY source, valid_from, start_time`,
+        ),
+      );
+    expect((await placesOf()).every((b) => b.place_id === null)).toBe(true);
+
+    // A choisit le cégep pour « Chimie » (Google seulement) : les 2 blocs sont mis à jour.
+    const [{ n }] = await as(A, () =>
+      rows<{ n: number }>("SELECT public.set_connector_place('google', 'Chimie', $1) AS n", [
+        cegep,
+      ]),
+    );
+    expect(n).toBe(2);
+    // La synchro suivante remet le lieu sur les nouveaux blocs de ce titre.
+    await as(A, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [events]));
+    expect((await placesOf()).map((b) => [b.source, b.title, b.place_id])).toEqual([
+      ["google", "Chimie", cegep],
+      ["google", "Chimie", cegep],
+      ["google", "Dentiste", null],
+      ["outlook", "Chimie", null],
+      ["outlook", "Chimie", null],
+      ["outlook", "Dentiste", null],
+    ]);
+    expect(await as(A, () => rows("SELECT source, title, place_id FROM connector_places"))).toEqual(
+      [{ source: "google", title: "Chimie", place_id: cegep }],
+    );
+
+    // Le lieu d'un autre, un agenda inconnu ou un titre vide sont refusés.
+    await expect(
+      as(A, () => rows("SELECT public.set_connector_place('google', 'Chimie', $1)", [lieuDeB])),
+    ).rejects.toThrow(/Lieu introuvable/);
+    await expect(
+      as(A, () => rows("SELECT public.set_connector_place('manual', 'Chimie', $1)", [cegep])),
+    ).rejects.toThrow(/Agenda invalide/);
+    await expect(
+      as(A, () => rows("SELECT public.set_connector_place('google', '', $1)", [cegep])),
+    ).rejects.toThrow(/Titre/);
+    // Personne n'écrit dans la table directement, et B ne voit pas les choix de A.
+    await expect(
+      as(A, () =>
+        rows("INSERT INTO connector_places (source, title, place_id) VALUES ('google', 'x', $1)", [
+          cegep,
+        ]),
+      ),
+    ).rejects.toThrow();
+    expect(await as(B, () => rows("SELECT * FROM connector_places"))).toEqual([]);
+    await expect(
+      as(null, () => rows("SELECT public.set_connector_place('google', 'Chimie', NULL)")),
+    ).rejects.toThrow();
+
+    // Oublier le choix : les blocs reviennent à la maison (lieu nul).
+    await as(A, () => rows("SELECT public.set_connector_place('google', 'Chimie', NULL)"));
+    expect((await placesOf()).every((b) => b.place_id === null)).toBe(true);
+    expect(await as(A, () => rows("SELECT * FROM connector_places"))).toEqual([]);
+
+    // Supprimer le lieu efface le choix (l'app redemande) et retire le lieu des blocs.
+    await as(A, () =>
+      rows("SELECT public.set_connector_place('outlook', 'Dentiste', $1)", [cegep]),
+    );
+    await as(A, () => rows("DELETE FROM places WHERE id = $1", [cegep]));
+    expect(await as(A, () => rows("SELECT * FROM connector_places"))).toEqual([]);
+    expect((await placesOf()).every((b) => b.place_id === null)).toBe(true);
   });
 
   it("les membres du groupe voient « Occupé », même si A montre ses titres", async () => {

@@ -6,6 +6,11 @@
 import { ownText } from "./lookup";
 
 export const EN_TEXTS: Record<string, string> = {
+  "Choix invalide.": "Invalid choice.",
+  "Agenda invalide.": "Invalid calendar.",
+  "Titre d'événement invalide.": "Invalid event title.",
+  "Trop de lieux d'événements retenus (500 au maximum).":
+    "Too many saved event places (500 at most).",
   "Cet agenda Google n'existe plus. Choisis-en un autre.":
     "This Google calendar no longer exists. Pick another one.",
   "Google Agenda n'est pas encore configuré sur ce site.":

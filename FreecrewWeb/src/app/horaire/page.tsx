@@ -8,6 +8,7 @@ import { toBlockSpec } from "@/lib/db/convert";
 import { getMyBusyBlocks, getMyPlaces, getMyProfile, getMyQuietHours } from "@/lib/profile";
 import { toHHmm } from "@/lib/db/convert";
 import { dayLabel } from "@/lib/meetups/search";
+import { groupConnectorTitles } from "@/lib/scheduling/connectorPlaces";
 import { availabilityLabel } from "@/lib/scheduling/oneOffAvailability";
 import { quietHoursFromDb } from "@/lib/scheduling/quietHours";
 import { TIME_ZONE, zonedTime } from "@/lib/scheduling/time";
@@ -33,6 +34,8 @@ import {
   supprimerBloc,
 } from "./actions";
 import { ajouterDisponibilite, supprimerDisponibilite } from "./availability-actions";
+import { choisirLieuAgenda } from "./connector-place-actions";
+import { type ConnectorTitleItem, ConnectorPlacesPanel } from "./connector-places";
 import { type AvailabilityItem, AvailabilityPanel } from "./availability-panel";
 import { apercuIcs, confirmerIcs } from "./import-actions";
 import { ScheduleEditor } from "./schedule-editor";
@@ -154,6 +157,32 @@ export default async function MonHoraire({
     note: r.note,
   }));
 
+  // Lieux des événements Google et Outlook (migration 0027) : un lieu par titre, à choisir.
+  const connectorItems: ConnectorTitleItem[] = groupConnectorTitles(blocks, today).map((g) => ({
+    ...g,
+    nextLabel: dayLabel(zonedTime(g.nextDay, "12:00"), locale),
+  }));
+  let connectorUnavailable: string | null = null;
+  if (connectorItems.length > 0) {
+    const { error } = await supabase.from("connector_places").select("title").limit(1);
+    if (error) {
+      console.error("Lieux des agendas :", error.code, error.message);
+      connectorUnavailable = ts.connectorPlaces.migration;
+    }
+  }
+  const connectorPanel =
+    connectorItems.length > 0 ? (
+      <ConnectorPlacesPanel
+        items={connectorItems}
+        places={places.map((p) => ({ id: p.id, name: p.name }))}
+        homeId={profile?.home_place_id ?? null}
+        unavailable={connectorUnavailable}
+        choisir={choisirLieuAgenda}
+      />
+    ) : null;
+  // Des titres sans lieu : on le demande avant la grille. Sinon, la liste reste sous la grille.
+  const askFirst = !connectorUnavailable && connectorItems.some((i) => i.placeId == null);
+
   return (
     <>
       <SiteHeader />
@@ -181,6 +210,7 @@ export default async function MonHoraire({
             </p>
           )}
         </header>
+        {askFirst && connectorPanel}
         <ScheduleEditor
           blocks={blocks}
           places={places.map((p) => ({ id: p.id, name: p.name }))}
@@ -202,6 +232,7 @@ export default async function MonHoraire({
             actions: { planifierEtude, replanifierConflits, verifierSeance, accepterSeances },
           }}
         />
+        {!askFirst && connectorPanel}
         <AvailabilityPanel
           items={availabilities}
           today={today}

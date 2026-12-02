@@ -189,6 +189,24 @@ export const schedule = {
     period: (from: string, to: string, n: number) => `du ${from} au ${to} (${n} fois)`,
     truncated: "titre raccourci",
   },
+  connectorPlaces: {
+    title: "Où ont lieu tes événements Google et Outlook ?",
+    intro:
+      "Google Agenda et Outlook ne disent pas à l'app où tu es. Sans lieu, elle compte que tu es à la maison pour calculer les trajets. Choisis le lieu une fois par titre : l'app s'en souvient pour les prochaines synchros.",
+    toChoose: (n: number) => `${n} ${n > 1 ? "titres" : "titre"} sans lieu`,
+    chosen: (n: number) => `Lieux déjà choisis (${n})`,
+    times: (n: number, next: string) => `${n} fois à venir (prochaine : ${next})`,
+    pick: "Choisir un lieu…",
+    forget: "Aucun (maison par défaut)",
+    placeLabel: (title: string) => `Lieu de « ${title} »`,
+    saved: (title: string, place: string) => `« ${title} » : ${place}. L'app s'en souviendra.`,
+    forgotten: (title: string) => `« ${title} » : retour à la maison par défaut.`,
+    noPlacesA: "Ajoute d'abord tes lieux (cégep, travail…) dans ",
+    noPlacesLink: "Mes lieux",
+    noPlacesB: ", puis reviens ici.",
+    migration:
+      "Pour choisir les lieux, la base de données doit être à jour : applique supabase/migration-0027.sql (voir README).",
+  },
   availability: {
     title: "Disponibilités ponctuelles",
     intro:

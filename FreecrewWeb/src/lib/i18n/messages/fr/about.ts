@@ -43,6 +43,7 @@ export const about = {
     "Les autres apps te disent juste quand t'es libre. Genre, j'ai une pause d'une heure au cégep ? Propose-moi pas d'aller chill avec mon ami à Montréal, j'ai pas le temps.",
     "Fait que j'ai fait Freecrew : l'app regarde l'horaire de tout le monde et le trajet de chacun, puis te propose un moment qui marche pour vrai. Bref, moins de textos, plus de sorties.",
   ],
+  creatorSignoff: "À la prochaine sortie,",
 
   dataTitle: "Tes données, en clair",
   dataIntro:

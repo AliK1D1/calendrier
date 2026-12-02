@@ -6,7 +6,7 @@
 export const DEFAULT_SITE_URL = "https://calendrier-opal.vercel.app";
 
 /** Pages publiques montrées aux moteurs de recherche (le reste demande une connexion). */
-export const INDEXABLE_PATHS = ["/", "/a-propos", "/inscription", "/connexion"] as const;
+export const INDEXABLE_PATHS = ["/", "/a-propos", "/aide", "/inscription", "/connexion"] as const;
 
 /** Pages privées que les robots n'ont pas à visiter (elles renvoient vers /connexion). */
 export const PRIVATE_PATHS = [

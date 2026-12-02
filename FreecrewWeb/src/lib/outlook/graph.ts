@@ -2,8 +2,9 @@
  * Lecture du calendrier par Microsoft Graph (lecture seule). Le `fetch` est injecté.
  *
  * On ne demande à Graph que ce qui sert à savoir quand la personne est occupée : début, fin,
- * « toute la journée », disponibilité affichée (`showAs`) et annulation. Jamais le titre, le
- * lieu, la description ni les participants.
+ * « toute la journée », disponibilité affichée (`showAs`) et annulation, plus le titre
+ * (`subject`) pour le connecteur Outlook (montré seulement à la personne). Jamais le lieu, la
+ * description ni les participants.
  */
 import { allDayRange, countsAsBusy, type ExternalBusyEvent } from "@/lib/scheduling/outlookBusy";
 
@@ -135,6 +136,7 @@ export function toBusyEvent(
   options: { includeFree?: boolean } = {},
 ): ExternalBusyEvent | null {
   if (!isRecord(raw)) return null;
+  const title = typeof raw.subject === "string" ? raw.subject : undefined;
   const showAs = options.includeFree ? null : typeof raw.showAs === "string" ? raw.showAs : null;
   if (!countsAsBusy(showAs, raw.isCancelled === true)) return null;
   const start = isRecord(raw.start) ? raw.start : null;
@@ -143,14 +145,14 @@ export function toBusyEvent(
   if (raw.isAllDay === true) {
     if (typeof start.dateTime !== "string" || typeof end.dateTime !== "string") return null;
     const r = allDayRange(start.dateTime, end.dateTime);
-    return r ? { kind: "allDay", firstDay: r.from, lastDay: r.to } : null;
+    return r ? { kind: "allDay", firstDay: r.from, lastDay: r.to, title } : null;
   }
   // On demande l'UTC (en-tête Prefer) ; un autre fuseau serait mal lu : on l'ignore.
   if (start.timeZone !== "UTC" || end.timeZone !== "UTC") return null;
   const s = parseGraphUtc(start.dateTime);
   const e = parseGraphUtc(end.dateTime);
   if (!s || !e || e <= s) return null;
-  return { kind: "timed", start: s, end: e };
+  return { kind: "timed", start: s, end: e, title };
 }
 
 /**
@@ -162,7 +164,7 @@ export async function getBusyEvents(
   accessToken: string,
   calendarId: string | null,
   range: { start: Date; end: Date },
-  options: { includeFree?: boolean } = {},
+  options: { includeFree?: boolean; withTitles?: boolean } = {},
 ): Promise<{ events: ExternalBusyEvent[]; truncated: boolean }> {
   const base = calendarId
     ? `${GRAPH_BASE}/me/calendars/${encodeURIComponent(calendarId)}/calendarView`
@@ -170,7 +172,7 @@ export async function getBusyEvents(
   const params = new URLSearchParams({
     startDateTime: range.start.toISOString(),
     endDateTime: range.end.toISOString(),
-    $select: "start,end,isAllDay,showAs,isCancelled",
+    $select: `start,end,isAllDay,showAs,isCancelled${options.withTitles ? ",subject" : ""}`,
     $top: String(PAGE_SIZE),
   });
   let url: string | null = `${base}?${params.toString()}`;

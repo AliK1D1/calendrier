@@ -7,10 +7,9 @@ import { decryptSecret, encryptSecret, refreshTokenAad } from "@/lib/outlook/cry
 import {
   CALENDAR_BASE,
   defaultCalendarIds,
-  getGoogleBusy,
+  getGoogleEvents,
   listGoogleCalendars,
-  splitRange,
-  toGoogleBusyEvent,
+  toGoogleEvent,
 } from "../calendar";
 import { type GoogleConfig, readGoogleConfig } from "../config";
 import {
@@ -22,7 +21,7 @@ import {
   GoogleError,
   refreshGoogleTokens,
   SCOPE_CALENDAR_LIST,
-  SCOPE_FREEBUSY,
+  SCOPE_EVENTS,
   verifyGoogleOAuthState,
 } from "../oauth";
 import { createOAuthState, verifyOAuthState } from "@/lib/outlook/oauth";
@@ -75,7 +74,7 @@ describe("config", () => {
 });
 
 describe("OAuth Google", () => {
-  it("adresse : PKCE S256, hors ligne, seulement les heures occupées et la liste des agendas", () => {
+  it("adresse : PKCE S256, hors ligne, lecture seule des événements et de la liste des agendas", () => {
     const url = new URL(
       buildGoogleAuthorizeUrl(CONFIG, {
         redirectUri: "https://app.test/api/google/callback",
@@ -88,9 +87,11 @@ describe("OAuth Google", () => {
     expect(url.searchParams.get("access_type")).toBe("offline");
     expect(url.searchParams.get("redirect_uri")).toBe("https://app.test/api/google/callback");
     const scopes = url.searchParams.get("scope")!.split(" ");
-    expect(scopes.sort()).toEqual(["email", "openid", SCOPE_CALENDAR_LIST, SCOPE_FREEBUSY].sort());
-    // Jamais l'accès aux événements eux-mêmes (titres, lieux).
-    expect(scopes.some((s) => s.endsWith("/calendar") || s.includes("events"))).toBe(false);
+    expect(scopes.sort()).toEqual(["email", "openid", SCOPE_CALENDAR_LIST, SCOPE_EVENTS].sort());
+    // Jamais d'accès en écriture ni à tout l'agenda.
+    expect(scopes.some((s) => s.endsWith("/calendar") || s.endsWith("/calendar.events"))).toBe(
+      false,
+    );
   });
 
   it("l'état Google ne sert pas pour Outlook, et inversement", () => {
@@ -105,10 +106,10 @@ describe("OAuth Google", () => {
   });
 
   it("rafraîchit le jeton ; invalid_grant → reconnexion", async () => {
-    const ok = fakeFetch(() => json({ access_token: "a", scope: `${SCOPE_FREEBUSY} x` }));
+    const ok = fakeFetch(() => json({ access_token: "a", scope: `${SCOPE_EVENTS} x` }));
     const t = await refreshGoogleTokens(CONFIG, ok.fetch, "r");
     expect(t).toMatchObject({ accessToken: "a", refreshToken: null });
-    expect(t.scopes).toContain(SCOPE_FREEBUSY);
+    expect(t.scopes).toContain(SCOPE_EVENTS);
     expect(ok.calls[0].url).toBe(GOOGLE_TOKEN_URL);
     expect(String(ok.calls[0].init.body)).toContain("client_secret=secret");
     const bad = fakeFetch(() => json({ error: "invalid_grant" }, 400));
@@ -151,52 +152,106 @@ describe("API Calendar", () => {
     expect(url.searchParams.get("fields")).not.toContain("description");
   });
 
-  it("coupe 8 semaines en tranches de 4 semaines au plus", () => {
-    const start = new Date("2026-11-02T05:00:00Z");
-    const end = new Date("2026-12-28T05:00:00Z");
-    const parts = splitRange({ start, end });
-    expect(parts).toHaveLength(2);
-    expect(parts[0].start).toEqual(start);
-    expect(parts[1].end).toEqual(end);
-    expect(parts[0].end).toEqual(parts[1].start);
+  it("événement : heures et titre ; libre, annulé, refusé ou illisible : ignoré", () => {
+    expect(
+      toGoogleEvent({
+        summary: "Chimie",
+        start: { dateTime: "2026-11-04T10:00:00-05:00" },
+        end: { dateTime: "2026-11-04T11:30:00-05:00" },
+      }),
+    ).toEqual({
+      kind: "timed",
+      start: new Date("2026-11-04T15:00:00Z"),
+      end: new Date("2026-11-04T16:30:00Z"),
+      title: "Chimie",
+    });
+    expect(
+      toGoogleEvent({
+        summary: "Congé",
+        start: { date: "2026-11-10" },
+        end: { date: "2026-11-12" },
+      }),
+    ).toEqual({ kind: "allDay", firstDay: "2026-11-10", lastDay: "2026-11-11", title: "Congé" });
+    const base = {
+      start: { dateTime: "2026-11-04T10:00:00Z" },
+      end: { dateTime: "2026-11-04T11:00:00Z" },
+    };
+    expect(toGoogleEvent({ ...base, transparency: "transparent" })).toBeNull();
+    expect(toGoogleEvent({ ...base, status: "cancelled" })).toBeNull();
+    expect(
+      toGoogleEvent({
+        ...base,
+        attendees: [{ responseStatus: "accepted" }, { self: true, responseStatus: "declined" }],
+      }),
+    ).toBeNull();
+    expect(
+      toGoogleEvent({ ...base, attendees: [{ self: true, responseStatus: "tentative" }] }),
+    ).not.toBeNull();
+    expect(
+      toGoogleEvent({
+        start: { dateTime: "2026-11-04T16:00:00Z" },
+        end: { dateTime: "2026-11-04T15:00:00Z" },
+      }),
+    ).toBeNull();
+    expect(toGoogleEvent(null)).toBeNull();
   });
 
-  it("freeBusy : heures occupées seulement, agendas illisibles notés", async () => {
-    const net = fakeFetch((_url, init) => {
-      const body = JSON.parse(String(init.body)) as { items: { id: string }[] };
-      expect(body.items).toEqual([{ id: "a" }, { id: "b" }]);
+  it("events.list : récurrences dépliées, jamais le lieu ni les invités, suit les pages", async () => {
+    const net = fakeFetch((url) => {
+      const u = new URL(url);
+      if (u.searchParams.get("pageToken") === "p2") {
+        return json({
+          items: [
+            {
+              summary: "Job",
+              start: { dateTime: "2026-11-05T14:00:00Z" },
+              end: { dateTime: "2026-11-05T15:00:00Z" },
+            },
+          ],
+        });
+      }
       return json({
-        calendars: {
-          a: { busy: [{ start: "2026-11-04T15:00:00Z", end: "2026-11-04T16:30:00Z" }, { x: 1 }] },
-          b: { errors: [{ reason: "notFound" }] },
-        },
+        items: [
+          {
+            summary: "Chimie",
+            start: { dateTime: "2026-11-04T15:00:00Z" },
+            end: { dateTime: "2026-11-04T16:30:00Z" },
+          },
+        ],
+        nextPageToken: "p2",
       });
     });
-    const r = await getGoogleBusy(net.fetch, "acces", ["a", "b"], {
+    const r = await getGoogleEvents(net.fetch, "acces", ["ali@gmail.com"], {
       start: new Date("2026-11-02T05:00:00Z"),
       end: new Date("2026-12-28T05:00:00Z"),
     });
-    expect(net.calls).toHaveLength(2);
-    expect(net.calls[0].url).toBe(`${CALENDAR_BASE}/freeBusy`);
-    expect(r.failed).toEqual(["b"]);
-    expect(r.events).toHaveLength(2); // une plage par tranche (la même réponse simulée)
+    expect(r.events.map((e) => e.title)).toEqual(["Chimie", "Job"]);
+    expect(r.failed).toEqual([]);
+    const u = new URL(net.calls[0].url);
+    expect(u.pathname).toBe("/calendar/v3/calendars/ali%40gmail.com/events");
+    expect(u.searchParams.get("singleEvents")).toBe("true");
+    const fields = u.searchParams.get("fields")!;
+    expect(fields).toContain("summary");
+    expect(fields).not.toMatch(/location|description|email/);
   });
 
-  it("aucun agenda lisible → erreur ; 401 → reconnexion", async () => {
-    const none = fakeFetch(() => json({ calendars: { a: { errors: [{}] } } }));
-    await expect(
-      getGoogleBusy(none.fetch, "t", ["a"], { start: NOW, end: new Date(NOW.getTime() + 1e6) }),
-    ).rejects.toBeInstanceOf(GoogleError);
+  it("un agenda illisible est noté ; aucun lisible → erreur ; 401 → reconnexion", async () => {
+    const range = { start: NOW, end: new Date(NOW.getTime() + 1e6) };
+    const mixed = fakeFetch((url) =>
+      url.includes("/calendars/a/") ? json({ items: [] }) : json({}, 404),
+    );
+    expect((await getGoogleEvents(mixed.fetch, "t", ["a", "b"], range)).failed).toEqual(["b"]);
+    const none = fakeFetch(() => json({}, 404));
+    await expect(getGoogleEvents(none.fetch, "t", ["a"], range)).rejects.toBeInstanceOf(
+      GoogleError,
+    );
+    // Ancienne connexion (sans la permission des événements) : Google refuse → reconnecter.
+    const refused = fakeFetch(() => json({}, 403));
+    await expect(getGoogleEvents(refused.fetch, "t", ["a"], range)).rejects.toMatchObject({
+      kind: "reauth",
+    });
     const denied = fakeFetch(() => json({}, 401));
     await expect(listGoogleCalendars(denied.fetch, "t")).rejects.toMatchObject({ kind: "reauth" });
-  });
-
-  it("plage illisible ou à l'envers : ignorée", () => {
-    expect(toGoogleBusyEvent({ start: "2026-11-04T16:00:00Z", end: "2026-11-04T15:00:00Z" })).toBe(
-      null,
-    );
-    expect(toGoogleBusyEvent({ start: "n'importe", end: "quoi" })).toBeNull();
-    expect(toGoogleBusyEvent(null)).toBeNull();
   });
 });
 
@@ -252,11 +307,11 @@ class FakeStore implements GoogleStore {
   }
 }
 
-const FULL_SCOPE = `openid ${SCOPE_CALENDAR_LIST} ${SCOPE_FREEBUSY} email`;
+const FULL_SCOPE = `openid ${SCOPE_CALENDAR_LIST} ${SCOPE_EVENTS} email`;
 
 /** Google simulé : jetons, deux agendas (le mien, un partagé) et un moment occupé. */
 function google(options: { tokenError?: string; scope?: string; noRefresh?: boolean } = {}) {
-  return fakeFetch((url, init) => {
+  return fakeFetch((url) => {
     if (url === GOOGLE_TOKEN_URL) {
       if (options.tokenError) return json({ error: options.tokenError }, 400);
       return json({
@@ -274,18 +329,25 @@ function google(options: { tokenError?: string; scope?: string; noRefresh?: bool
         ],
       });
     }
-    if (url === `${CALENDAR_BASE}/freeBusy`) {
-      const body = JSON.parse(String(init.body)) as { items: { id: string }[]; timeMin: string };
-      const calendars: Record<string, unknown> = {};
-      for (const { id } of body.items) {
-        // Le moment occupé n'est que dans la première tranche (mer. 10 h–11 h 30 à Toronto).
-        calendars[id] =
-          id === "ali@gmail.com" && body.timeMin < "2026-11-10"
-            ? { busy: [{ start: "2026-11-04T15:00:00Z", end: "2026-11-04T16:30:00Z" }] }
-            : { busy: [] };
-      }
-      return json({ calendars });
+    if (url.startsWith(`${CALENDAR_BASE}/calendars/ali%40gmail.com/events?`)) {
+      // Mer. 10 h–11 h 30 à Toronto, plus un événement « Disponible » (ignoré).
+      return json({
+        items: [
+          {
+            summary: "Chimie",
+            start: { dateTime: "2026-11-04T15:00:00Z" },
+            end: { dateTime: "2026-11-04T16:30:00Z" },
+          },
+          {
+            summary: "Rappel",
+            transparency: "transparent",
+            start: { dateTime: "2026-11-05T15:00:00Z" },
+            end: { dateTime: "2026-11-05T16:00:00Z" },
+          },
+        ],
+      });
     }
+    if (url.startsWith(`${CALENDAR_BASE}/calendars/f1/events?`)) return json({ items: [] });
     return json({}, 404);
   });
 }
@@ -303,17 +365,18 @@ function connected(store: FakeStore, token = "jeton-initial") {
 }
 
 describe("syncGoogle", () => {
-  it("remplace les blocs par les heures occupées de mes agendas (par défaut)", async () => {
+  it("remplace les blocs par mes événements, avec leur titre (mes agendas par défaut)", async () => {
     const store = new FakeStore();
     connected(store);
     const net = google();
     const r = await syncGoogle(deps(store, net), { manual: false });
     expect(r).toEqual({ status: "synced", blocks: 1, truncated: false, failedCalendars: 0 });
-    expect(store.blocks).toEqual([{ day: "2026-11-04", start: "10:00", end: "11:30" }]);
+    expect(store.blocks).toEqual([
+      { day: "2026-11-04", start: "10:00", end: "11:30", title: "Chimie" },
+    ]);
     expect(store.finished).toEqual([{ ok: true, at: NOW.toISOString() }]);
     // Par défaut : seulement mes agendas (pas l'agenda partagé « Formule 1 »).
-    const fb = net.calls.find((c) => c.url.endsWith("/freeBusy"))!;
-    expect(JSON.parse(String(fb.init.body)).items).toEqual([{ id: "ali@gmail.com" }]);
+    expect(net.calls.some((c) => c.url.includes("/calendars/f1/"))).toBe(false);
   });
 
   it("agendas choisis : lus tels quels, sans relire la liste", async () => {
@@ -342,7 +405,7 @@ describe("syncGoogle", () => {
   it("accès retiré : erreur notée, blocs gardés, il faut reconnecter", async () => {
     const store = new FakeStore();
     connected(store);
-    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00" }];
+    store.blocks = [{ day: "2026-11-04", start: "08:00", end: "09:00", title: "Google" }];
     const r = await syncGoogle(deps(store, google({ tokenError: "invalid_grant" })), {
       manual: true,
     });

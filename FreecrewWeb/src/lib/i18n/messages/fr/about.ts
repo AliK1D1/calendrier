@@ -81,8 +81,8 @@ export const about = {
       text: "Mode de transport, heures où tu ne sors pas, préférences d'étude, examens et travaux à venir.",
     },
     {
-      label: "Si tu connectes Outlook",
-      text: "Ton adresse Outlook, le nom du calendrier choisi et un jeton d'accès chiffré (AES-256).",
+      label: "Si tu connectes Outlook ou Google Agenda",
+      text: "L'adresse du compte, les agendas choisis, un jeton d'accès chiffré (AES-256), et pour les 8 prochaines semaines le titre, le début et la fin de tes événements occupés. Jamais leur lieu, leur description ni leurs invités.",
     },
     {
       label: "Si tu utilises l'app mobile",
@@ -104,7 +104,7 @@ export const about = {
     },
     {
       label: "Seulement toi, jamais le groupe",
-      text: "Tes examens et travaux, tes préférences d'étude, ta connexion Outlook, les liens de tes calendriers abonnés et ton courriel.",
+      text: "Tes examens et travaux, tes préférences d'étude, tes connexions Outlook et Google Agenda (et le titre de leurs événements : le groupe voit seulement « Occupé »), les liens de tes calendriers abonnés et ton courriel.",
     },
     {
       label: "Tout le monde d'autre",
@@ -149,6 +149,11 @@ export const about = {
       text: "Freecrew lit ton calendrier en lecture seule, sans jamais rien y écrire. Tu peux déconnecter Outlook à tout moment dans Profil.",
     },
     {
+      name: "Google (Google Agenda)",
+      role: "Seulement si tu le connectes",
+      text: "Freecrew lit tes événements en lecture seule (titre, début, fin) pour remplir ton horaire, sans jamais rien écrire dans ton agenda. Ces données servent seulement à ça : elles ne sont ni vendues, ni partagées, ni utilisées pour de la publicité ou pour entraîner de l'IA. Tu peux déconnecter Google Agenda à tout moment dans Profil (tout est effacé), et retirer l'accès dans ton compte Google.",
+    },
+    {
       name: "Calendriers abonnés (.ics)",
       role: "Seulement si tu en ajoutes",
       text: "Notre serveur télécharge le lien que tu as donné pour lire tes événements. Rien n'est envoyé à ce site.",
@@ -165,7 +170,7 @@ export const about = {
     "Modifier ou supprimer tes blocs, tes lieux et tes disponibilités quand tu veux.",
     "Cacher ou montrer le titre de tes blocs au groupe (Profil, Confidentialité).",
     "Quitter un groupe : tu disparais de ses calculs.",
-    "Déconnecter Outlook ou retirer un calendrier abonné : leurs événements sont effacés de l'app.",
+    "Déconnecter Outlook ou Google Agenda, ou retirer un calendrier abonné : leurs événements sont effacés de l'app.",
   ],
 
   limitsTitle: "Ce qu'on ne promet pas",

@@ -3,8 +3,9 @@
  * + secret client). Le `fetch` est injecté (faux dans les tests). Ce n'est pas la connexion
  * au site : la personne reste connectée à Freecrew avec son courriel et son mot de passe.
  *
- * Permissions demandées, les plus petites possibles :
- * - `calendar.freebusy` : seulement les heures occupées (jamais les titres, lieux, invités) ;
+ * Permissions demandées, en **lecture seule** :
+ * - `calendar.events.readonly` : les événements, pour leurs heures et leur titre (le titre
+ *   n'est montré qu'à la personne ; on ne lit ni le lieu, ni la description, ni les invités) ;
  * - `calendar.calendarlist.readonly` : la liste des agendas, pour choisir lesquels lire ;
  * - `openid email` : l'adresse du compte, pour l'afficher.
  */
@@ -14,9 +15,9 @@ import type { GoogleConfig } from "./config";
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
-export const SCOPE_FREEBUSY = "https://www.googleapis.com/auth/calendar.freebusy";
+export const SCOPE_EVENTS = "https://www.googleapis.com/auth/calendar.events.readonly";
 export const SCOPE_CALENDAR_LIST = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
-export const GOOGLE_SCOPES = `openid email ${SCOPE_CALENDAR_LIST} ${SCOPE_FREEBUSY}`;
+export const GOOGLE_SCOPES = `openid email ${SCOPE_CALENDAR_LIST} ${SCOPE_EVENTS}`;
 
 export const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";

@@ -26,12 +26,15 @@ export type ExternalBusyEvent =
       kind: "timed";
       start: Date;
       end: Date;
+      /** Titre de l'événement (connecteurs Google et Outlook), montré à la personne seulement. */
+      title?: string;
     }
   | {
       /** Événement « toute la journée » : jours locaux `firstDay` à `lastDay` inclus. */
       kind: "allDay";
       firstDay: string;
       lastDay: string;
+      title?: string;
     };
 
 /** Morceau occupé d'un jour local (minutes d'horloge, fin exclusive, au plus 24:00). */
@@ -190,6 +193,67 @@ export function outlookEventsToDayPieces(
   return merged.length > maxBlocks
     ? { pieces: merged.slice(0, maxBlocks), truncated: true }
     : { pieces: merged, truncated: false };
+}
+
+/** Longueur maximale d'un titre de bloc (contrainte `busy_blocks_title_length`). */
+export const BLOCK_TITLE_MAX = 100;
+
+/** Morceau occupé d'un jour local, avec le titre de son événement. */
+export interface TitledDayPiece extends DayBusyPiece {
+  title: string;
+}
+
+/** Titre propre (espaces réduits, 100 caractères au plus) ; `fallback` s'il est vide. */
+export function cleanEventTitle(title: string | undefined, fallback: string): string {
+  const t = (title ?? "").replace(/\s+/g, " ").trim();
+  return (t || fallback).slice(0, BLOCK_TITLE_MAX);
+}
+
+/**
+ * Événements → morceaux par jour local **avec leur titre** (un bloc par événement, coupé à
+ * minuit), dans `range`, triés. Deux morceaux du même jour avec le même titre qui se
+ * chevauchent ou se touchent sont fusionnés (ex. le même cours dans deux agendas) ; des
+ * titres différents restent des blocs séparés, même s'ils se chevauchent.
+ * `truncated` : vrai si on a dû s'arrêter à `maxBlocks` (on garde les plus proches).
+ */
+export function titledEventsToDayPieces(
+  events: readonly ExternalBusyEvent[],
+  range: DayRange,
+  options: { timeZone?: string; maxBlocks?: number; fallbackTitle: string },
+): { pieces: TitledDayPiece[]; truncated: boolean } {
+  const timeZone = options.timeZone ?? TIME_ZONE;
+  const maxBlocks = options.maxBlocks ?? OUTLOOK_MAX_BLOCKS;
+  const raw: TitledDayPiece[] = [];
+  for (const ev of events) {
+    const title = cleanEventTitle(ev.title, options.fallbackTitle);
+    const pieces =
+      ev.kind === "timed"
+        ? timedPieces(ev.start, ev.end, range, timeZone)
+        : allDayPieces(ev.firstDay, ev.lastDay, range);
+    for (const p of pieces) raw.push({ ...p, title });
+  }
+  const sorted = raw.sort(
+    (a, b) =>
+      a.day.localeCompare(b.day) ||
+      a.startMinute - b.startMinute ||
+      a.endMinute - b.endMinute ||
+      a.title.localeCompare(b.title),
+  );
+  const out: TitledDayPiece[] = [];
+  for (const p of sorted) {
+    let same: TitledDayPiece | undefined;
+    for (let i = out.length - 1; i >= 0 && out[i].day === p.day; i--) {
+      if (out[i].title === p.title && p.startMinute <= out[i].endMinute) {
+        same = out[i];
+        break;
+      }
+    }
+    if (same) same.endMinute = Math.max(same.endMinute, p.endMinute);
+    else out.push({ ...p });
+  }
+  return out.length > maxBlocks
+    ? { pieces: out.slice(0, maxBlocks), truncated: true }
+    : { pieces: out, truncated: false };
 }
 
 /**

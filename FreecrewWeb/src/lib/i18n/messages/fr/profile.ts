@@ -104,7 +104,7 @@ export const profile = {
   outlook: {
     title: "Calendrier Outlook",
     description:
-      "Connecte ton calendrier Outlook (compte personnel ou de travail/école) : tes événements comptent comme du temps occupé, sans les entrer à la main. Lecture seule : l'app n'écrit jamais dans ton Outlook. Tes amis voient seulement « Occupé », jamais les titres ni les lieux.",
+      "Connecte ton calendrier Outlook (compte personnel ou de travail/école) : tes événements comptent comme du temps occupé, sans les entrer à la main. Lecture seule : l'app n'écrit jamais dans ton Outlook. Tu vois le titre de tes événements dans ton horaire ; tes amis voient seulement « Occupé », jamais les titres ni les lieux.",
     intro:
       "On lit ton calendrier principal (tu pourras en choisir un autre), de cette semaine jusqu'à 8 semaines plus tard. La synchro se fait aux 15 minutes quand tu as l'app ouverte, et quand tu cliques sur « Actualiser ».",
     connect: "Connecter Outlook",
@@ -141,7 +141,7 @@ export const profile = {
   google: {
     title: "Google Agenda",
     description:
-      "Connecte ton Google Agenda : tes événements comptent comme du temps occupé, sans les entrer à la main. L'app lit seulement tes heures occupées, jamais les titres, lieux ou invités, et n'écrit jamais dans ton agenda. Tes amis voient seulement « Occupé ».",
+      "Connecte ton Google Agenda : tes événements comptent comme du temps occupé, sans les entrer à la main. L'app lit le titre et les heures de tes événements (en lecture seule, jamais le lieu, la description ni les invités) et n'écrit jamais dans ton agenda. Tu vois les titres dans ton horaire ; tes amis voient seulement « Occupé ».",
     intro:
       "On lit tes propres agendas (tu pourras choisir lesquels), de cette semaine jusqu'à 8 semaines plus tard. La synchro se fait aux 15 minutes quand tu as l'app ouverte, et quand tu cliques sur « Actualiser ». Chez Google, coche les deux cases d'accès.",
     connect: "Connecter Google Agenda",

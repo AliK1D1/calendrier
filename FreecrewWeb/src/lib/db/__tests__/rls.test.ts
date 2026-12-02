@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0024.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0025.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -142,6 +142,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0022.sql",
       "supabase/migration-0023.sql",
       "supabase/migration-0024.sql",
+      "supabase/migration-0025.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -2474,6 +2475,48 @@ describe("Connecteur Google Agenda (migration 0024) : jeton privé, blocs « Occ
     expect(await as(A, () => rows("SELECT public.claim_google_sync(15) AS r"))).toEqual([
       { r: { status: "busy" } },
     ]);
+  });
+
+  it("migration 0025 : le titre de l'événement pour la personne, « Occupé » pour le groupe", async () => {
+    await connect(A);
+    await as(A, () =>
+      rows("INSERT INTO outlook_connections (owner_id, refresh_token_enc) VALUES ($1, 'v1.o')", [
+        A,
+      ]),
+    );
+    const g = await createGroup(A, "Le cégep");
+    await join_(B, g.code);
+    await as(A, () => rows("UPDATE profiles SET hide_block_titles = false WHERE id = $1", [A]));
+    const titled = (title: unknown) =>
+      JSON.stringify([
+        { day: "2026-11-04", start: "08:10", end: "11:00", title },
+        { day: "2026-11-05", start: "08:10", end: "11:00", title: "  " },
+        { day: "2026-11-06", start: "08:10", end: "11:00" },
+      ]);
+    await as(A, () => rows("SELECT public.replace_google_blocks($1::jsonb)", [titled("Chimie")]));
+    await as(A, () =>
+      rows("SELECT public.replace_outlook_blocks($1::jsonb)", [titled("x".repeat(150))]),
+    );
+    const mine = await as(A, () =>
+      rows<{ title: string; source: string }>(
+        "SELECT title, source FROM busy_blocks ORDER BY source, valid_from",
+      ),
+    );
+    expect(mine.map((b) => [b.source, b.title.length > 20 ? b.title.length : b.title])).toEqual([
+      ["outlook", 100],
+      ["outlook", "Outlook"],
+      ["outlook", "Outlook"],
+      ["google", "Chimie"],
+      ["google", "Google"],
+      ["google", "Google"],
+    ]);
+    const seen = await as(B, () =>
+      rows<{ title: string }>(
+        "SELECT DISTINCT title FROM public.group_busy_blocks($1) WHERE owner_id = $2",
+        [g.id, A],
+      ),
+    );
+    expect(seen).toEqual([{ title: "Occupé" }]);
   });
 
   it("les membres du groupe voient « Occupé », même si A montre ses titres", async () => {

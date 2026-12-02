@@ -11,9 +11,9 @@
 import {
   OUTLOOK_AUTO_SYNC_MINUTES,
   OUTLOOK_MANUAL_SYNC_MINUTES,
-  outlookEventsToDayPieces,
   outlookSyncRange,
   rangeInstants,
+  titledEventsToDayPieces,
 } from "@/lib/scheduling/outlookBusy";
 import { formatClock } from "@/lib/scheduling/weeklyBlocks";
 
@@ -22,12 +22,16 @@ import { decryptSecret, encryptSecret, refreshTokenAad } from "./crypto";
 import { getAccountEmail, getBusyEvents, listCalendars, type OutlookCalendar } from "./graph";
 import { exchangeCode, type FetchLike, OutlookError, refreshTokens } from "./oauth";
 
-/** Bloc envoyé à `replace_outlook_blocks`. */
+/** Bloc envoyé à `replace_outlook_blocks` (migration 0025 : avec son titre). */
 export interface OutlookBlockRow {
   day: string;
   start: string;
   end: string;
+  title: string;
 }
+
+/** Titre d'un événement Outlook sans titre. */
+export const OUTLOOK_FALLBACK_TITLE = "Outlook";
 
 export type ClaimResult =
   | { status: "none" | "recent" | "busy" }
@@ -139,12 +143,16 @@ async function pullAndReplace(
     accessToken,
     calendarId,
     rangeInstants(range),
+    { withTitles: true },
   );
-  const { pieces, truncated } = outlookEventsToDayPieces(events, range);
+  const { pieces, truncated } = titledEventsToDayPieces(events, range, {
+    fallbackTitle: OUTLOOK_FALLBACK_TITLE,
+  });
   const rows = pieces.map((p) => ({
     day: p.day,
     start: formatClock(p.startMinute),
     end: formatClock(p.endMinute),
+    title: p.title,
   }));
   const blocks = await deps.store.replaceBlocks(rows);
   return { blocks, truncated: truncated || tooManyPages };

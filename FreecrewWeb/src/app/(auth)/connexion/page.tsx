@@ -35,7 +35,13 @@ export default async function Connexion({ searchParams }: { searchParams: Search
   const erreur = authErrorMessage(t, erreurCode);
   const cree = first(params.cree);
   const creeMessage =
-    cree === "1" ? t.auth.created : cree === "confirmer" ? t.auth.createdConfirm : undefined;
+    cree === "1"
+      ? t.auth.created
+      : cree === "confirmer"
+        ? t.auth.createdConfirm
+        : first(params.compte) === "supprime"
+          ? t.auth.accountDeleted
+          : undefined;
 
   if (configured && (await getCurrentUser())) redirect(next);
 

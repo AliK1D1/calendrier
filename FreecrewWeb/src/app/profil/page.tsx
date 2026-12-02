@@ -28,6 +28,7 @@ import { quietHoursFromDb } from "@/lib/scheduling/quietHours";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { AppearanceForm } from "./appearance-form";
+import { DeleteAccountCard } from "./delete-account-card";
 import { GoogleCard } from "./google-card";
 import { PrivacyForm } from "./privacy-form";
 import { OutingLimitsForm } from "./outing-limits-form";
@@ -121,6 +122,7 @@ export default async function Profil({
             { id: "etude", label: tp.sections.study },
             { id: "apparence", label: tp.sections.appearance },
             { id: "maison", label: tp.sections.home },
+            { id: "compte", label: tp.sections.account },
           ]}
         />
         <ProfileSaveProvider>
@@ -280,6 +282,7 @@ export default async function Profil({
               </form>
             </CardContent>
           </Card>
+          <DeleteAccountCard />
         </ProfileSaveProvider>
       </main>
     </>

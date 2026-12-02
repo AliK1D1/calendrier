@@ -11,6 +11,7 @@ export const auth: typeof fr = {
   noAccount: "No account yet?",
   createAccount: "Create an account",
   created: "Account created! You can sign in now.",
+  accountDeleted: "Your account and all your data have been deleted.",
   createdConfirm:
     "Account created, but Supabase still asks for an email confirmation: the app's administrator must turn off “Confirm email” (see the README).",
   errors: {

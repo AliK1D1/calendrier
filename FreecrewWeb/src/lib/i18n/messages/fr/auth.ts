@@ -10,6 +10,7 @@ export const auth = {
   noAccount: "Pas encore de compte ?",
   createAccount: "Créer un compte",
   created: "Compte créé ! Tu peux maintenant te connecter.",
+  accountDeleted: "Ton compte et toutes tes données ont été supprimés.",
   createdConfirm:
     "Compte créé, mais Supabase demande encore une confirmation par courriel : l'administrateur de l'app doit désactiver « Confirm email » (voir le README).",
   errors: {

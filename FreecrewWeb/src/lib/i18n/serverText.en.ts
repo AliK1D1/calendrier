@@ -148,6 +148,8 @@ export const EN_TEXTS: Record<string, string> = {
   "La durée maximale doit être au moins la durée minimale.":
     "The maximum length must be at least the minimum length.",
   "La déconnexion n'a pas fonctionné. Réessaie.": "Disconnecting didn't work. Try again.",
+  "La suppression du compte n'a pas fonctionné. Réessaie.":
+    "Deleting the account didn't work. Try again.",
   "La fin de la session doit être après son début.": "The end of the term must be after its start.",
   "La fin doit être après la première fois.": "The end must be after the first time.",
   "La fin doit être après le début.": "The end must be after the start.",

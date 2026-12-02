@@ -23,6 +23,7 @@ export const profile: typeof fr = {
     study: "Study",
     appearance: "Appearance",
     home: "Home and sign out",
+    account: "Delete my account",
   },
   you: {
     title: "You",
@@ -96,6 +97,17 @@ export const profile: typeof fr = {
     noHome: "You haven't chosen your home yet.",
     managePlaces: "Manage my places",
     signOut: "Sign out",
+  },
+  deleteAccount: {
+    title: "Delete my account",
+    description:
+      "Permanently deletes your account and all your data, right away. This can't be undone.",
+    details:
+      "Your schedule, places, deadlines, preferences, Outlook and Google connections, online calendars and the plans you proposed are deleted. You leave your groups: a group you created stays with its other members.",
+    button: "Delete my account",
+    confirm:
+      "Delete your account for good? All your data will be deleted right away: schedule, places, deadlines, connections and plans you proposed. You leave your groups. This can't be undone.",
+    deleting: "Deleting…",
   },
   outlook: {
     title: "Outlook calendar",

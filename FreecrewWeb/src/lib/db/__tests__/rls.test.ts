@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0025.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0026.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -143,6 +143,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0023.sql",
       "supabase/migration-0024.sql",
       "supabase/migration-0025.sql",
+      "supabase/migration-0026.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -3222,5 +3223,80 @@ describe("Téléphones inscrits aux notifications (migration 0023)", () => {
     await register(A, TA);
     await rows("DELETE FROM auth.users WHERE id = $1", [A]);
     expect(await rows("SELECT token FROM push_tokens")).toEqual([]);
+  });
+});
+
+describe("Supprimer mon compte (migration 0026)", () => {
+  const deleteMe = (uid: string | null) => as(uid, () => rows("SELECT public.delete_my_account()"));
+
+  const proposeFor = (uid: string, gid: string, title: string) =>
+    as(uid, async () => {
+      const [r] = await rows<{ id: string }>(
+        `SELECT public.propose_meetup($1, now() + interval '1 day',
+           now() + interval '1 day 2 hours', $2, NULL, '', NULL) AS id`,
+        [gid, title],
+      );
+      return r.id;
+    });
+
+  it("efface le compte et toutes ses données, sans toucher aux autres", async () => {
+    await seedSchedule(A, "Cours d'Ali");
+    await seedSchedule(B, "Cours de Sam");
+    await as(A, () =>
+      rows("SELECT public.register_push_token('ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]', 'ios')"),
+    );
+    await rows(
+      "INSERT INTO google_connections (owner_id, account_email, refresh_token_enc) VALUES ($1, 'x@gmail.com', 'v1.chiffre')",
+      [A],
+    );
+
+    await deleteMe(A);
+
+    expect(await rows("SELECT id FROM auth.users ORDER BY email")).toEqual([{ id: B }, { id: C }]);
+    for (const table of [
+      "profiles WHERE id",
+      "places WHERE owner_id",
+      "busy_blocks WHERE owner_id",
+      "push_tokens WHERE user_id",
+      "google_connections WHERE owner_id",
+      "study_preferences WHERE owner_id",
+    ]) {
+      expect(await rows(`SELECT 1 FROM ${table} = $1`, [A]), table).toEqual([]);
+    }
+    expect(await rows("SELECT title FROM busy_blocks")).toEqual([{ title: "Cours de Sam" }]);
+  });
+
+  it("son groupe passe à un autre membre ; ses plans et ses votes partent", async () => {
+    const g = await createGroup(A, "Gang");
+    await join_(B, g.code);
+    await join_(C, g.code);
+    const solo = await createGroup(A, "Juste moi");
+    const sonPlan = await proposeFor(A, g.id, "Plan d'Ali");
+    const planDeSam = await proposeFor(B, g.id, "Plan de Sam");
+    await as(A, () => rows("SELECT public.respond_to_meetup($1, true)", [planDeSam]));
+
+    await deleteMe(A);
+
+    expect(await rows("SELECT id, created_by FROM groups")).toEqual([{ id: g.id, created_by: B }]);
+    expect(
+      await rows("SELECT user_id, role FROM group_members ORDER BY joined_at, user_id"),
+    ).toEqual([
+      { user_id: B, role: "admin" },
+      { user_id: C, role: "member" },
+    ]);
+    expect(await rows("SELECT id FROM meetup_plans")).toEqual([{ id: planDeSam }]);
+    expect(await rows("SELECT 1 FROM meetup_plans WHERE id = $1", [sonPlan])).toEqual([]);
+    expect(await rows("SELECT 1 FROM groups WHERE id = $1", [solo.id])).toEqual([]);
+    expect(await rows("SELECT 1 FROM plan_votes WHERE user_id = $1", [A])).toEqual([]);
+    expect(await rows("SELECT 1 FROM plan_invitees WHERE user_id = $1", [A])).toEqual([]);
+  });
+
+  it("refusée sans connexion ; chacun n'efface que son propre compte", async () => {
+    await expect(deleteMe(null)).rejects.toThrow();
+    await deleteMe(B);
+    expect(await rows<{ id: string }>("SELECT id FROM auth.users ORDER BY email")).toEqual([
+      { id: A },
+      { id: C },
+    ]);
   });
 });

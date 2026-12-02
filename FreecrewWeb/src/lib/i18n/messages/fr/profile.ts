@@ -25,6 +25,7 @@ export const profile = {
     study: "Étude",
     appearance: "Apparence",
     home: "Maison et déconnexion",
+    account: "Supprimer mon compte",
   },
   you: {
     title: "Toi",
@@ -100,6 +101,17 @@ export const profile = {
     noHome: "Tu n'as pas encore choisi ta maison.",
     managePlaces: "Gérer mes lieux",
     signOut: "Se déconnecter",
+  },
+  deleteAccount: {
+    title: "Supprimer mon compte",
+    description:
+      "Efface pour de bon ton compte et toutes tes données, tout de suite. On ne peut pas revenir en arrière.",
+    details:
+      "Ton horaire, tes lieux, tes échéances, tes préférences, tes connexions Outlook et Google, tes calendriers en ligne et les plans que tu as proposés sont effacés. Tu quittes tes groupes : un groupe que tu as créé reste à ses autres membres.",
+    button: "Supprimer mon compte",
+    confirm:
+      "Supprimer ton compte pour de bon ? Toutes tes données seront effacées tout de suite : horaire, lieux, échéances, connexions et plans que tu as proposés. Tu quittes tes groupes. On ne peut pas revenir en arrière.",
+    deleting: "Suppression…",
   },
   outlook: {
     title: "Calendrier Outlook",

@@ -437,6 +437,20 @@ vienne du site ou de l'app :
   l'app mobile.
 - Tests : `src/lib/db/__tests__/push-notifications.test.ts` (faux pg_net) et `rls.test.ts`.
 
+## Supprimer mon compte
+
+**Migration à appliquer : `supabase/migration-0026.sql`** (SQL Editor, une seule fois).
+
+Profil → dernière carte **« Supprimer mon compte »** (et l'onglet Profil de l'app mobile) :
+après une confirmation, la fonction SQL `delete_my_account()` efface tout de suite, pour de
+bon, le compte de la personne connectée (`auth.users`) et, en cascade, toutes ses données :
+profil, lieux, horaire, échéances, préférences, disponibilités, connexions Outlook et Google
+(jetons chiffrés), calendriers abonnés, téléphones inscrits aux notifications, plans qu'elle a
+proposés (avec leurs votes et invitations), ses votes sur les autres plans. Elle quitte ses
+groupes comme avec « Quitter » : un groupe qu'elle a créé reste aux autres membres (un autre
+admin en devient le créateur), un groupe vide est effacé. Pas de délai de grâce. L'accès donné
+à Google ou Microsoft se retire chez eux (paramètres du compte Google / Microsoft).
+
 ## Tests de bout en bout (navigateur)
 
 `npm run test:e2e` construit l'app puis lance Playwright (`e2e/`, config dans

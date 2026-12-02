@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Check, Server, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Mail, Server, ShieldCheck } from "lucide-react";
 import { Caveat } from "next/font/google";
 import Link from "next/link";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LogoMark } from "@/components/logo-mark";
 import { Button } from "@/components/ui/button";
+import { contactEmail, mailtoHref, SUPPORT_PATH } from "@/lib/contact";
 import { getI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -31,6 +32,7 @@ export default async function APropos() {
   const a = t.about;
   const supabase = await createSupabaseServerClient();
   const connecte = supabase ? Boolean((await supabase.auth.getUser()).data.user) : false;
+  const contact = contactEmail(process.env);
 
   return (
     <main className="grille-4 mx-auto min-h-dvh max-w-3xl content-start gap-y-10 px-4 pt-6 pb-16 sm:gap-y-12">
@@ -157,6 +159,49 @@ export default async function APropos() {
               </li>
             ))}
           </ul>
+        </Bloc>
+
+        <Bloc titre={a.keepTitle} id="conservation">
+          <ul className="flex flex-col gap-2">
+            {a.keep.map((k) => (
+              <li key={k} className="flex gap-2 text-sm">
+                <Check aria-hidden className="text-primary mt-0.5 size-4 shrink-0" />
+                <span>{k}</span>
+              </li>
+            ))}
+          </ul>
+        </Bloc>
+
+        <Bloc titre={a.deleteTitle} id="supprimer">
+          <p className="text-sm">{a.deleteHow}</p>
+          <ul className="text-muted-foreground flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            {a.deleteWhat.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </Bloc>
+
+        <Bloc titre={a.contactTitle} id="contact">
+          <div className="rangee flex flex-col gap-2 p-4 sm:p-5">
+            {contact ? (
+              <p className="text-sm">
+                {a.contactText}{" "}
+                <a
+                  className="text-primary inline-flex items-center gap-1 font-medium break-all underline"
+                  href={mailtoHref(contact, "Freecrew")}
+                >
+                  <Mail aria-hidden className="size-4 shrink-0" />
+                  {contact}
+                </a>
+              </p>
+            ) : (
+              <p className="text-sm">{a.contactNone}</p>
+            )}
+            <p className="text-muted-foreground text-sm">{a.contactOfficer}</p>
+            <Link href={SUPPORT_PATH} className="text-primary text-sm underline">
+              {a.contactHelp}
+            </Link>
+          </div>
         </Bloc>
 
         <Bloc titre={a.limitsTitle} id="limites">

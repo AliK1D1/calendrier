@@ -167,6 +167,33 @@ export const about: Messages["about"] = {
     "Disconnect Outlook or Google Calendar, or remove a subscribed calendar: its events are erased from the app.",
   ],
 
+  keepTitle: "How long we keep your data",
+  keep: [
+    "Your data is kept as long as your account exists, because the app needs it to work. Nothing is erased automatically after a set time: an old plan or a past block stays until you erase it or delete your account.",
+    "Events from Outlook, Google Calendar and your subscribed calendars are fully replaced at each update: old copies are not kept.",
+    "At most 10 notification tokens are kept per account (one per phone): the oldest ones are erased.",
+    "When you delete your account, everything is erased right away.",
+  ],
+
+  deleteTitle: "Delete your account",
+  deleteHow:
+    "On the website, go to Profile, at the very bottom: “Delete my account”. In the mobile app, it is in the Profile tab, under “Sign out”. Confirm, and it's done.",
+  deleteWhat: [
+    "Your account and everything that is yours are erased right away and for good: schedule, places, availability, exams and assignments, preferences, votes, Outlook and Google Calendar connections (and their tokens), subscribed calendars and notification tokens.",
+    "Plans you proposed are erased for everyone, with their votes.",
+    "Groups you created carry on without you: another member becomes the admin. A group is erased only if you were its last member.",
+    "There is no grace period: a deleted account cannot be recovered.",
+    "Access you gave Google or Microsoft is not removed on their side: you can remove it in your Google or Microsoft account settings.",
+  ],
+
+  contactTitle: "Contact us",
+  contactText:
+    "A question about your data, a request to see, correct or erase it, or a problem? Write to us:",
+  contactNone: "The contact address isn't shown here yet. In the meantime, use the help page.",
+  contactOfficer:
+    "Freecrew's person in charge of the protection of personal information is Ali, who codes the app.",
+  contactHelp: "Help page",
+
   limitsTitle: "What we don't promise",
   limits: [
     "Freecrew is a student project, not a company: there is no 24/7 security team.",

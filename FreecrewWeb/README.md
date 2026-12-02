@@ -728,17 +728,18 @@ ses **événements** (heures et titre) dans Google Agenda, et ils comptent comme
 (horaire, recherche de moments, planificateur d'étude). Ce n'est **pas** la connexion au site
 par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + mot de passe.
 
-| Question                  | Choix                                                                                                                              |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Où ?                      | Page **Profil**, carte « Google Agenda » (`#google`)                                                                               |
-| Permissions Google        | `calendar.events.readonly` (événements, lecture seule) + `calendar.calendarlist.readonly` (noms des agendas) + `openid email`      |
-| Agendas lus               | Par défaut : ceux dont la personne est propriétaire ; « Choisir les agendas » pour en cocher 1 à 20 (aussi les partagés)           |
-| Ce que l'app lit          | Début, fin, titre, « Occupé/Disponible », annulé, refusé ; **jamais** le lieu, la description ni les invités (champs non demandés) |
-| Titre                     | Montré à la personne dans son horaire (migration 0025) ; les groupes voient toujours « Occupé »                                    |
-| Événements « Disponible » | Ignorés (comme dans Google Agenda) ; refusés : ignorés                                                                             |
-| Ce que les autres voient  | « Occupé » et l'heure                                                                                                              |
-| Synchro                   | Comme Outlook : aux 15 min quand l'app est ouverte, + bouton (1 fois/min), 8 semaines (2 appels `freeBusy` de 4 semaines)          |
-| Déconnexion               | Supprime tout de suite la connexion (jeton) et tous les blocs Google                                                               |
+| Question                  | Choix                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Où ?                      | Page **Profil**, carte « Google Agenda » (`#google`)                                                                                                                                      |
+| Permissions Google        | `calendar.events.readonly` (événements, lecture seule) + `calendar.calendarlist.readonly` (noms des agendas) + `openid email`                                                             |
+| Agendas lus               | Par défaut : ceux dont la personne est propriétaire ; « Choisir les agendas » pour en cocher 1 à 20 (aussi les partagés)                                                                  |
+| Ce que l'app lit          | Début, fin, titre, « Occupé/Disponible », annulé, refusé ; **jamais** le lieu, la description ni les invités (champs non demandés)                                                        |
+| Titre                     | Montré à la personne dans son horaire (migration 0025) ; les groupes voient toujours « Occupé »                                                                                           |
+| Événements « Disponible » | Ignorés (comme dans Google Agenda) ; refusés : ignorés                                                                                                                                    |
+| Ce que les autres voient  | « Occupé » et l'heure                                                                                                                                                                     |
+| Lieu                      | Google n'en donne pas : `/horaire` demande un lieu **par titre** (« Chimie » → Cégep), retenu dans `connector_places` (migration 0027) et remis à chaque synchro ; sans choix : la maison |
+| Synchro                   | Comme Outlook : aux 15 min quand l'app est ouverte, + bouton (1 fois/min), 8 semaines (`events.list` par agenda choisi)                                                                   |
+| Déconnexion               | Supprime tout de suite la connexion (jeton) et tous les blocs Google                                                                                                                      |
 
 **Mise en place (une fois, par l'admin du site)** :
 
@@ -757,7 +758,8 @@ par Google (retirée, PR #35) : on reste connecté à Freecrew avec courriel + m
 7. Variables (local : `.env.local` ; Vercel : Settings → Environment Variables, puis
    **Redeploy**) : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY`. Ne pas
    changer `GOOGLE_TOKEN_KEY` ensuite.
-8. Supabase → SQL Editor : coller `supabase/migration-0024.sql` puis `migration-0025.sql` → **Run**.
+8. Supabase → SQL Editor : coller `supabase/migration-0024.sql`, puis `migration-0025.sql` et
+   `migration-0027.sql` → **Run**.
 
 Limites de Google à connaître (les deux permissions sont « sensibles ») :
 

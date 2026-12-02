@@ -187,6 +187,24 @@ export const schedule: typeof fr = {
     period: (from: string, to: string, n: number) => `from ${from} to ${to} (${n} times)`,
     truncated: "title shortened",
   },
+  connectorPlaces: {
+    title: "Where do your Google and Outlook events happen?",
+    intro:
+      "Google Calendar and Outlook don't tell the app where you are. Without a place, it assumes you're at home when it works out travel. Pick the place once per title: the app remembers it for the next syncs.",
+    toChoose: (n: number) => `${n} title${n > 1 ? "s" : ""} without a place`,
+    chosen: (n: number) => `Places already chosen (${n})`,
+    times: (n: number, next: string) => `${n} upcoming time${n > 1 ? "s" : ""} (next: ${next})`,
+    pick: "Pick a place…",
+    forget: "None (home by default)",
+    placeLabel: (title: string) => `Place for “${title}”`,
+    saved: (title: string, place: string) => `“${title}”: ${place}. The app will remember it.`,
+    forgotten: (title: string) => `“${title}”: back to home by default.`,
+    noPlacesA: "First add your places (college, work…) in ",
+    noPlacesLink: "My places",
+    noPlacesB: ", then come back here.",
+    migration:
+      "To pick places, the database must be up to date: apply supabase/migration-0027.sql (see README).",
+  },
   availability: {
     title: "One-off availability",
     intro:

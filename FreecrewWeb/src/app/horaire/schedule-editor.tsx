@@ -50,6 +50,7 @@ import {
   PROPOSED_STUDY_COLOR,
   StudyPanel,
 } from "./study-panel";
+import { CONNECTOR_PLACES_ID } from "./connector-places";
 import type { ScheduleBlock, ScheduleEditorProps } from "./types";
 import { useStudyPlan } from "./use-study-plan";
 import { useI18n } from "@/lib/i18n/client";
@@ -698,10 +699,13 @@ export function ScheduleEditor({
                           setMessage(null);
                           // Plan de groupe : on le gère (refuser) dans « Mes plans ».
                           if (b.source === "meetup") router.push("/plans");
-                          // Outlook : lecture seule, géré dans Profil.
-                          else if (b.source === "outlook") router.push("/profil#outlook");
-                          // Google Agenda : lecture seule, géré dans Profil.
-                          else if (b.source === "google") router.push("/profil#google");
+                          // Outlook et Google Agenda : lecture seule ; on mène au choix du
+                          // lieu par titre (sous la grille ou au-dessus), sinon à Profil.
+                          else if (b.source === "outlook" || b.source === "google") {
+                            const panel = document.getElementById(CONNECTOR_PLACES_ID);
+                            if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+                            else router.push(`/profil#${b.source}`);
+                          }
                           // Calendrier abonné : lecture seule, géré dans Profil.
                           else if (b.source === "subscription") router.push("/profil#abonnements");
                           // Séance d'étude : on la gère (retirer, déplaçable) dans « Étude ».

@@ -83,7 +83,7 @@ export const about = {
     },
     {
       label: "Si tu connectes Outlook ou Google Agenda",
-      text: "L'adresse du compte, les agendas choisis, un jeton d'accès chiffré (AES-256), et pour les 8 prochaines semaines le titre, le début et la fin de tes événements occupés. Jamais leur lieu, leur description ni leurs invités.",
+      text: "L'adresse du compte, les agendas choisis, un jeton d'accès chiffré (AES-256), et pour les 8 prochaines semaines le titre, le début et la fin de tes événements occupés. Jamais leur lieu, leur description ni leurs invités. Si tu choisis où a lieu un titre (« Chimie » → ton cégep), l'app retient ce choix.",
     },
     {
       label: "Si tu utilises l'app mobile",

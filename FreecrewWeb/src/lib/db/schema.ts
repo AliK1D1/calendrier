@@ -251,16 +251,14 @@ export const busyBlocks = pgTable(
     ),
     check("busy_blocks_study_one_off", sql`${t.source}::text <> 'study' or ${t.weekday} is null`),
     check("busy_blocks_movable_study", sql`not ${t.movable} or ${t.source}::text = 'study'`),
-    // Connecteur Outlook : un bloc Outlook est ponctuel et sans lieu (la maison).
+    // Connecteur Outlook : un bloc Outlook est ponctuel. Son lieu vient du lieu choisi pour son
+    // titre (connector_places, migration 0027) ; sans lieu : la maison.
     check(
       "busy_blocks_outlook_one_off",
-      sql`${t.source}::text <> 'outlook' or (${t.weekday} is null and ${t.place_id} is null)`,
+      sql`${t.source}::text <> 'outlook' or ${t.weekday} is null`,
     ),
-    // Connecteur Google : comme Outlook, ponctuel et sans lieu.
-    check(
-      "busy_blocks_google_one_off",
-      sql`${t.source}::text <> 'google' or (${t.weekday} is null and ${t.place_id} is null)`,
-    ),
+    // Connecteur Google : comme Outlook, ponctuel, lieu choisi par titre.
+    check("busy_blocks_google_one_off", sql`${t.source}::text <> 'google' or ${t.weekday} is null`),
     // Story 3 : un bloc d'abonnement vient d'un calendrier abonné, sans lieu (la maison).
     check(
       "busy_blocks_subscription_link",
@@ -653,6 +651,36 @@ export const googleConnections = pgTable(
       sql`${t.calendar_ids} is null or (cardinality(${t.calendar_ids}) between 1 and 20 and length(array_to_string(${t.calendar_ids}, ',')) <= 20000)`,
     ),
     check("google_connections_error_length", sql`length(${t.last_sync_error}) <= 300`),
+  ],
+);
+
+/**
+ * Lieu choisi pour les événements d'un agenda connecté (Google Agenda ou Outlook) qui portent
+ * ce titre (migration 0027). Google et Outlook ne donnent pas de lieu utilisable : l'app demande
+ * à la personne où a lieu « Chimie », puis chaque synchro met ce lieu sur les blocs de ce titre.
+ * Visible **seulement** par son propriétaire ; écrit seulement par la fonction
+ * `set_connector_place` (qui met aussi à jour les blocs). Le lieu est un des siens ; s'il est
+ * supprimé, le choix disparaît et l'app redemande.
+ */
+export const connectorPlaces = pgTable(
+  "connector_places",
+  {
+    owner_id: uuid("owner_id")
+      .notNull()
+      .default(sql`auth.uid()`)
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["google", "outlook"] }).notNull(),
+    title: text("title").notNull(),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    created_at: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.owner_id, t.source, t.title] }),
+    index("connector_places_place_idx").on(t.place_id),
+    check("connector_places_source", sql`${t.source} in ('google', 'outlook')`),
+    check("connector_places_title_length", sql`length(${t.title}) between 1 and 100`),
   ],
 );
 

@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0027.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0028.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -145,6 +145,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0025.sql",
       "supabase/migration-0026.sql",
       "supabase/migration-0027.sql",
+      "supabase/migration-0028.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -306,13 +307,14 @@ describe("migrations (supabase/setup.sql)", () => {
     }
   }, 60_000);
 
-  it("s'applique sur une base vide et crée les 17 tables avec RLS activé", async () => {
+  it("s'applique sur une base vide et crée les 19 tables avec RLS activé", async () => {
     const tables = await rows<{ relname: string; relrowsecurity: boolean }>(
       `SELECT c.relname, c.relrowsecurity FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY c.relname`,
     );
     expect(tables.map((t) => t.relname)).toEqual([
+      "app_admins",
       "availability_slots",
       "busy_blocks",
       "calendar_subscriptions",
@@ -328,6 +330,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "plan_votes",
       "profiles",
       "push_tokens",
+      "signup_sources",
       "study_preferences",
       "subscription_events",
     ]);
@@ -565,8 +568,10 @@ describe("RLS : groupes, profils, plans et votes", () => {
 
     const [plan] = await as(A, () =>
       rows<{ id: string }>(
-        `SELECT public.propose_meetup($1, now() + interval '1 day',
-           now() + interval '1 day 1 hour', 'Étude', $2) AS id`,
+        // Demain midi (heure de Montréal) : un plan ne peut pas passer minuit, même si le test
+        // roule le soir.
+        `SELECT public.propose_meetup($1, (date_trunc('day', now() AT TIME ZONE 'America/Toronto') + interval '1 day 12 hours') AT TIME ZONE 'America/Toronto',
+           (date_trunc('day', now() AT TIME ZONE 'America/Toronto') + interval '1 day 12 hours') AT TIME ZONE 'America/Toronto' + interval '1 hour', 'Étude', $2) AS id`,
         [g.id, lieuDeA],
       ),
     );
@@ -3317,8 +3322,9 @@ describe("Supprimer mon compte (migration 0026)", () => {
   const proposeFor = (uid: string, gid: string, title: string) =>
     as(uid, async () => {
       const [r] = await rows<{ id: string }>(
-        `SELECT public.propose_meetup($1, now() + interval '1 day',
-           now() + interval '1 day 2 hours', $2, NULL, '', NULL) AS id`,
+        // Demain midi (heure de Montréal) : un plan ne peut pas passer minuit.
+        `SELECT public.propose_meetup($1, (date_trunc('day', now() AT TIME ZONE 'America/Toronto') + interval '1 day 12 hours') AT TIME ZONE 'America/Toronto',
+           (date_trunc('day', now() AT TIME ZONE 'America/Toronto') + interval '1 day 12 hours') AT TIME ZONE 'America/Toronto' + interval '2 hours', $2, NULL, '', NULL) AS id`,
         [gid, title],
       );
       return r.id;
@@ -3383,5 +3389,98 @@ describe("Supprimer mon compte (migration 0026)", () => {
       { id: A },
       { id: C },
     ]);
+  });
+});
+
+describe("Panel admin (migration 0028)", () => {
+  const D = "00000000-0000-4000-8000-00000000000d";
+  const dashboard = (uid: string | null, includeTests = false) =>
+    as(uid, async () => {
+      const [r] = await rows<{ d: Record<string, unknown> }>(
+        "SELECT public.admin_dashboard($1) AS d",
+        [includeTests],
+      );
+      return r.d;
+    });
+  const isAdmin = (uid: string | null) =>
+    as(uid, async () => {
+      const [r] = await rows<{ ok: boolean }>("SELECT public.is_app_admin() AS ok");
+      return r.ok;
+    });
+
+  beforeEach(async () => {
+    // D : un vrai compte (pas en @example.com), venu d'Instagram.
+    await db.query(
+      `INSERT INTO auth.users (id, email, raw_user_meta_data, last_sign_in_at)
+       VALUES ($1, 'dana@cegep.qc.ca', '{"username": "dana", "signup_source": " Instagram "}', now())`,
+      [D],
+    );
+    await rows("INSERT INTO public.app_admins (user_id) VALUES ($1)", [A]);
+  });
+
+  it("l'inscription range la source (propre) ; une source mal formée est ignorée", async () => {
+    await db.query(
+      `INSERT INTO auth.users (id, email, raw_user_meta_data)
+       VALUES ('00000000-0000-4000-8000-0000000000e1', 'x@cegep.qc.ca', '{"signup_source": "<script>"}')`,
+    );
+    expect(await rows("SELECT user_id, source FROM signup_sources")).toEqual([
+      { user_id: D, source: "instagram" },
+    ]);
+    expect(
+      await rows("SELECT 1 FROM profiles WHERE id = '00000000-0000-4000-8000-0000000000e1'"),
+    ).toHaveLength(1);
+  });
+
+  it("app_admins et signup_sources sont illisibles et non modifiables depuis l'app", async () => {
+    await as(A, async () => {
+      await expect(rows("SELECT * FROM app_admins")).rejects.toThrow();
+      await expect(rows("SELECT * FROM signup_sources")).rejects.toThrow();
+      await expect(rows("INSERT INTO app_admins (user_id) VALUES ($1)", [B])).rejects.toThrow();
+    });
+    await as(B, async () => {
+      await expect(rows("INSERT INTO app_admins (user_id) VALUES ($1)", [B])).rejects.toThrow();
+    });
+  });
+
+  it("is_app_admin : vrai seulement pour un admin", async () => {
+    expect(await isAdmin(A)).toBe(true);
+    expect(await isAdmin(B)).toBe(false);
+    await expect(isAdmin(null)).rejects.toThrow();
+  });
+
+  it("admin_dashboard est refusé à qui n'est pas admin", async () => {
+    await expect(dashboard(B)).rejects.toThrow(/administrateurs/);
+    await expect(dashboard(D)).rejects.toThrow(/administrateurs/);
+    await expect(dashboard(null)).rejects.toThrow();
+  });
+
+  it("compte les vrais comptes à part des comptes de test, sans courriel", async () => {
+    const g = await createGroup(D, "Gang de Dana");
+    const reel = await dashboard(A);
+    expect(reel.users).toMatchObject({ total: 1, real: 1, test: 3, new7: 1, active7: 1 });
+    expect(reel.sources).toEqual([{ source: "instagram", count: 1 }]);
+    expect(reel.groups).toMatchObject({ total: 1, withFriends: 0, memberships: 1 });
+    expect(reel.recent).toEqual([
+      expect.objectContaining({ username: "dana", isTest: false, source: "instagram", groups: 1 }),
+    ]);
+    expect(JSON.stringify(reel)).not.toContain("@");
+    const weekly = reel.weekly as { week: string; count: number }[];
+    expect(weekly).toHaveLength(12);
+    expect(weekly.at(-1)?.count).toBe(1);
+
+    await join_(A, g.code);
+    const tout = await dashboard(A, true);
+    expect(tout.users).toMatchObject({ total: 4, real: 1, test: 3 });
+    expect(tout.sources).toEqual([
+      { source: null, count: 3 },
+      { source: "instagram", count: 1 },
+    ]);
+    expect(tout.groups).toMatchObject({ total: 1, withFriends: 1, memberships: 2 });
+  });
+
+  it("supprimer un compte retire sa source et son rôle d'admin", async () => {
+    await rows("DELETE FROM auth.users WHERE id IN ($1, $2)", [A, D]);
+    expect(await rows("SELECT * FROM app_admins")).toEqual([]);
+    expect(await rows("SELECT * FROM signup_sources")).toEqual([]);
   });
 });

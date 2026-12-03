@@ -1,4 +1,5 @@
 import { formatDistanceStrict } from "date-fns";
+import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import {
   getMyQuietHours,
   getMyStudyPreferences,
 } from "@/lib/profile";
+import { isAppAdmin } from "@/lib/admin/queries";
 import { getGoogleConfig } from "@/lib/google/config";
 import { getGoogleStatus } from "@/lib/google/supabaseStore";
 import { getOutlookConfig } from "@/lib/outlook/config";
@@ -80,6 +82,7 @@ export default async function Profil({
     googleStatus,
     subscriptions,
     outingRow,
+    admin,
   ] = await Promise.all([
     getMyProfile(supabase, data.user.id),
     getMyPlaces(supabase, data.user.id),
@@ -90,6 +93,7 @@ export default async function Profil({
     getGoogleStatus(supabase, data.user.id),
     getMySubscriptions(supabase, data.user.id),
     getMyOutingLimits(supabase, data.user.id),
+    isAppAdmin(supabase),
   ]);
   const outingLimits = outingLimitsFromDb(
     outingRow?.max_outings_per_day,
@@ -110,6 +114,18 @@ export default async function Profil({
       <SiteHeader />
       <main className="grille-4 mx-auto max-w-3xl content-start gap-y-6 px-4 py-6">
         <h1 className="titre-page">{tp.title}</h1>
+        {admin ? (
+          <Link
+            href="/admin"
+            className="rangee hover:bg-muted/60 flex items-center justify-between gap-3 p-4 text-sm"
+          >
+            <span className="flex flex-col">
+              <span className="font-semibold">{t.admin.profileLink}</span>
+              <span className="text-muted-foreground text-xs">{t.admin.profileLinkHint}</span>
+            </span>
+            <ShieldCheck aria-hidden className="text-primary size-5 shrink-0" />
+          </Link>
+        ) : null}
         <PageSections
           items={[
             { id: "toi", label: tp.sections.you },

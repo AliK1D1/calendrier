@@ -12,6 +12,7 @@ import { home } from "./home";
 import { profile } from "./profile";
 import { about } from "./about";
 import { help } from "./help";
+import { admin } from "./admin";
 
 /** English texts. Each area mirrors the French file of the same name. */
 export const en: Messages = {
@@ -28,4 +29,5 @@ export const en: Messages = {
   profile,
   about,
   help,
+  admin,
 };

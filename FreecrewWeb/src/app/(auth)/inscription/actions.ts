@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "@/lib/admin/source";
 import { allowLoginAttempt, clientIp, createSignupLimiters } from "@/lib/auth/loginLimits";
 import { afterLoginPath, safeNextPath } from "@/lib/auth/paths";
 import {
@@ -44,10 +45,14 @@ export async function creerCompte(_prev: SignupState, formData: FormData): Promi
   const supabase = await createSupabaseServerClient();
   if (!supabase) return fail("config");
 
+  // Source d'inscription (panel admin) : témoin posé par un lien ?src=… (voir le middleware).
+  const signupSource = normalizeSignupSource((await cookies()).get(SIGNUP_SOURCE_COOKIE)?.value);
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { username } },
+    options: {
+      data: signupSource ? { username, signup_source: signupSource } : { username },
+    },
   });
   if (error) {
     console.error("Inscription :", error.status, error.code, error.message);

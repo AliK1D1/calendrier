@@ -811,6 +811,40 @@ export const pushTokens = pgTable(
   ],
 );
 
+/**
+ * Administrateurs de Freecrew (panel /admin, migration 0028). Personne ne lit ni n'écrit cette
+ * table depuis l'app : RLS activé, aucun droit. On ajoute un admin dans le SQL Editor de
+ * Supabase. `is_app_admin()` et `admin_dashboard()` la lisent (SECURITY DEFINER).
+ */
+export const appAdmins = pgTable("app_admins", {
+  user_id: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  created_at: createdAt(),
+});
+
+/**
+ * D'où vient chaque compte (panel admin, migration 0028) : `?src=instagram` dans le lien qui a
+ * mené à l'inscription (voir `lib/admin/source.ts`), copié des métadonnées du compte par
+ * `handle_new_user`. Table à part, et non une colonne de `profiles`, pour que les membres des
+ * groupes ne la voient pas : RLS activé, aucun droit, lue seulement par `admin_dashboard()`.
+ * Pas de ligne = source inconnue (lien direct, app mobile, ou compte créé avant la 0028).
+ */
+export const signupSources = pgTable(
+  "signup_sources",
+  {
+    user_id: uuid("user_id")
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [
+    // Même règle que SIGNUP_SOURCE_PATTERN (lib/admin/source.ts).
+    check("signup_sources_format", sql`${t.source} ~ '^[a-z0-9][a-z0-9_-]{0,29}$'`),
+  ],
+);
+
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PlaceRow = typeof places.$inferSelect;
 export type BusyBlockRow = typeof busyBlocks.$inferSelect;

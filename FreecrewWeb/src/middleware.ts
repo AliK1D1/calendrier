@@ -1,9 +1,27 @@
 import type { NextRequest } from "next/server";
 
+import {
+  SIGNUP_SOURCE_COOKIE,
+  SIGNUP_SOURCE_MAX_AGE_S,
+  signupSourceFromParams,
+} from "@/lib/admin/source";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
-  return updateSession(request);
+  const response = await updateSession(request);
+  // Panel admin : retenir d'où vient la personne (?src=instagram) jusqu'à l'inscription.
+  // Premier lien gagnant : on ne remplace pas un témoin déjà posé.
+  const source = signupSourceFromParams(request.nextUrl.searchParams);
+  if (source && !request.cookies.has(SIGNUP_SOURCE_COOKIE)) {
+    response.cookies.set(SIGNUP_SOURCE_COOKIE, source, {
+      maxAge: SIGNUP_SOURCE_MAX_AGE_S,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      path: "/",
+    });
+  }
+  return response;
 }
 
 export const config = {

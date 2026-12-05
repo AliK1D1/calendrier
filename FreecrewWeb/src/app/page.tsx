@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { Metadata } from "next";
-import { CalendarSearch, Check, ChevronRight } from "lucide-react";
+import { CalendarSearch, Check, ChevronRight, Mail } from "lucide-react";
 import Link from "next/link";
 
 import { Avatar } from "@/components/avatar";
@@ -11,6 +11,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { contactEmail, mailtoHref } from "@/lib/contact";
 import { getMyGroups } from "@/lib/groups/queries";
 import { addLeaveBy } from "@/lib/plans/leaveByQueries";
 import { addPlanReview } from "@/lib/plans/reviewQueries";
@@ -116,8 +117,23 @@ export default async function Accueil() {
         <Link href="/aide" className="hover:text-foreground underline-offset-4 hover:underline">
           {t.common.nav.help}
         </Link>
+        <CourrielContact sujet={t.help.contactSubject} />
       </footer>
     </main>
+  );
+}
+
+/** Courriel de Freecrew dans le pied de page (CONTACT_EMAIL ou l'adresse par défaut). */
+function CourrielContact({ sujet }: { sujet: string }) {
+  const courriel = contactEmail(process.env);
+  return (
+    <a
+      href={mailtoHref(courriel, sujet)}
+      className="hover:text-foreground inline-flex items-center gap-1 break-all underline-offset-4 hover:underline"
+    >
+      <Mail aria-hidden className="size-4 shrink-0" />
+      {courriel}
+    </a>
   );
 }
 
@@ -282,6 +298,7 @@ async function AccueilConnecte({ supabase, user }: { supabase: SupabaseClient; u
           <Link href="/aide" className="hover:text-foreground underline-offset-4 hover:underline">
             {t.common.nav.help}
           </Link>
+          <CourrielContact sujet={t.help.contactSubject} />
           <form action="/auth/deconnexion" method="post">
             <Button type="submit" variant="ghost" size="sm">
               {t.home.signOut}

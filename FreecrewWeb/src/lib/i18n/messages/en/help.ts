@@ -15,7 +15,6 @@ export const help: Messages["help"] = {
   contactButton: "Send an email",
   contactTips:
     "For a bug, tell us which device (iPhone, Android, computer) and what you were doing. A screenshot helps a lot.",
-  contactMissing: "The contact address is not online yet. Check this page again soon.",
 
   faqTitle: "Frequent questions",
   faq: [

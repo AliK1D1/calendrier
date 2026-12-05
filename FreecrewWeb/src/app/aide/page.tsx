@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SUPPORT_PATH, contactEmail, mailtoHref } from "@/lib/contact";
 import { getI18n } from "@/lib/i18n/server";
 
-// La langue vient d'un témoin, et l'adresse de contact d'une variable d'environnement.
+// La langue vient d'un témoin ; l'adresse de contact peut venir d'une variable d'environnement.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,30 +56,24 @@ export default async function Aide() {
           <Mail aria-hidden className="text-primary size-6" />
           {h.contactTitle}
         </h2>
-        {courriel ? (
-          <>
-            <p className="text-lg">
-              <a
-                href={mailtoHref(courriel, h.contactSubject)}
-                className="text-primary font-semibold break-all underline-offset-4 hover:underline"
-              >
-                {courriel}
-              </a>
-            </p>
-            <p className="text-muted-foreground text-sm">{h.contactText}</p>
-            <p className="text-muted-foreground text-sm">{h.contactTips}</p>
-            <div>
-              <Button asChild>
-                <a href={mailtoHref(courriel, h.contactSubject)}>
-                  <Mail aria-hidden />
-                  {h.contactButton}
-                </a>
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="text-muted-foreground text-sm">{h.contactMissing}</p>
-        )}
+        <p className="text-lg">
+          <a
+            href={mailtoHref(courriel, h.contactSubject)}
+            className="text-primary font-semibold break-all underline-offset-4 hover:underline"
+          >
+            {courriel}
+          </a>
+        </p>
+        <p className="text-muted-foreground text-sm">{h.contactText}</p>
+        <p className="text-muted-foreground text-sm">{h.contactTips}</p>
+        <div>
+          <Button asChild>
+            <a href={mailtoHref(courriel, h.contactSubject)}>
+              <Mail aria-hidden />
+              {h.contactButton}
+            </a>
+          </Button>
+        </div>
       </section>
 
       <section aria-labelledby="faq" className="flex flex-col gap-4">

@@ -183,20 +183,16 @@ export default async function APropos() {
 
         <Bloc titre={a.contactTitle} id="contact">
           <div className="rangee flex flex-col gap-2 p-4 sm:p-5">
-            {contact ? (
-              <p className="text-sm">
-                {a.contactText}{" "}
-                <a
-                  className="text-primary inline-flex items-center gap-1 font-medium break-all underline"
-                  href={mailtoHref(contact, "Freecrew")}
-                >
-                  <Mail aria-hidden className="size-4 shrink-0" />
-                  {contact}
-                </a>
-              </p>
-            ) : (
-              <p className="text-sm">{a.contactNone}</p>
-            )}
+            <p className="text-sm">
+              {a.contactText}{" "}
+              <a
+                className="text-primary inline-flex items-center gap-1 font-medium break-all underline"
+                href={mailtoHref(contact, "Freecrew")}
+              >
+                <Mail aria-hidden className="size-4 shrink-0" />
+                {contact}
+              </a>
+            </p>
             <p className="text-muted-foreground text-sm">{a.contactOfficer}</p>
             <Link href={SUPPORT_PATH} className="text-primary text-sm underline">
               {a.contactHelp}

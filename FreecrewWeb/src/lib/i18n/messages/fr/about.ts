@@ -196,8 +196,6 @@ export const about = {
   contactTitle: "Nous joindre",
   contactText:
     "Une question sur tes données, une demande pour les voir, les corriger ou les effacer, ou un problème ? Écris-nous :",
-  contactNone:
-    "L'adresse de contact n'est pas encore affichée ici. En attendant, passe par la page d'aide.",
   contactOfficer:
     "Le responsable de la protection des renseignements personnels de Freecrew est Ali, celui qui code l'app.",
   contactHelp: "Page d'aide",

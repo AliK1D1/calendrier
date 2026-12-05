@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isPublicPath } from "@/lib/auth/paths";
 import { INDEXABLE_PATHS } from "@/lib/seo/site";
 
-import { SUPPORT_PATH, contactEmail, mailtoHref } from "../contact";
+import { DEFAULT_CONTACT_EMAIL, SUPPORT_PATH, contactEmail, mailtoHref } from "../contact";
 
 describe("contactEmail", () => {
   it("renvoie l'adresse nettoyée", () => {
@@ -12,18 +12,26 @@ describe("contactEmail", () => {
     );
   });
 
-  it("null si absente, vide ou invalide", () => {
-    expect(contactEmail({})).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: "   " })).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: "pas-un-courriel" })).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: "a b@c.ca" })).toBeNull();
+  it("courriel de Freecrew par défaut", () => {
+    expect(DEFAULT_CONTACT_EMAIL).toBe("FreeCrew.app@gmail.com");
+    expect(contactEmail({})).toBe(DEFAULT_CONTACT_EMAIL);
+  });
+
+  it("courriel de Freecrew si la variable est vide ou invalide", () => {
+    expect(contactEmail({ CONTACT_EMAIL: "   " })).toBe(DEFAULT_CONTACT_EMAIL);
+    expect(contactEmail({ CONTACT_EMAIL: "pas-un-courriel" })).toBe(DEFAULT_CONTACT_EMAIL);
+    expect(contactEmail({ CONTACT_EMAIL: "a b@c.ca" })).toBe(DEFAULT_CONTACT_EMAIL);
+  });
+
+  it("la variable remplace l'adresse par défaut", () => {
+    expect(contactEmail({ CONTACT_EMAIL: "aide@freecrew.ca" })).toBe("aide@freecrew.ca");
   });
 
   it("refuse ce qui casserait le lien mailto", () => {
-    expect(contactEmail({ CONTACT_EMAIL: "a@b.ca?bcc=x@y.ca" })).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: '"a"@b.ca' })).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: "<a@b.ca>" })).toBeNull();
-    expect(contactEmail({ CONTACT_EMAIL: `${"a".repeat(250)}@b.ca` })).toBeNull();
+    expect(contactEmail({ CONTACT_EMAIL: "a@b.ca?bcc=x@y.ca" })).toBe(DEFAULT_CONTACT_EMAIL);
+    expect(contactEmail({ CONTACT_EMAIL: '"a"@b.ca' })).toBe(DEFAULT_CONTACT_EMAIL);
+    expect(contactEmail({ CONTACT_EMAIL: "<a@b.ca>" })).toBe(DEFAULT_CONTACT_EMAIL);
+    expect(contactEmail({ CONTACT_EMAIL: `${"a".repeat(250)}@b.ca` })).toBe(DEFAULT_CONTACT_EMAIL);
   });
 });
 

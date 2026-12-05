@@ -19,7 +19,6 @@ export const help = {
   contactButton: "Écrire un courriel",
   contactTips:
     "Pour un bogue, dis-nous sur quel appareil (iPhone, Android, ordi) et ce que tu faisais. Une capture d'écran aide beaucoup.",
-  contactMissing: "L'adresse de contact n'est pas encore en ligne. Reviens bientôt sur cette page.",
 
   faqTitle: "Questions fréquentes",
   faq: [

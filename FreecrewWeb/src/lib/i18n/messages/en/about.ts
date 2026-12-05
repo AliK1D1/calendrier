@@ -189,7 +189,6 @@ export const about: Messages["about"] = {
   contactTitle: "Contact us",
   contactText:
     "A question about your data, a request to see, correct or erase it, or a problem? Write to us:",
-  contactNone: "The contact address isn't shown here yet. In the meantime, use the help page.",
   contactOfficer:
     "Freecrew's person in charge of the protection of personal information is Ali, who codes the app.",
   contactHelp: "Help page",

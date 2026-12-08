@@ -92,3 +92,13 @@ describe("afterLoginPath", () => {
     expect(afterLoginPath("/.//mechant.com", true)).toBe("/");
   });
 });
+
+describe("mot de passe oublié", () => {
+  it("le lien de réinitialisation passe avant l'accueil, et /connexion/* est public", async () => {
+    const { afterLoginPath, isPublicPath, RESET_PASSWORD_PATH } = await import("../paths");
+    expect(afterLoginPath(RESET_PASSWORD_PATH, false)).toBe(RESET_PASSWORD_PATH);
+    expect(afterLoginPath(RESET_PASSWORD_PATH, true)).toBe(RESET_PASSWORD_PATH);
+    expect(isPublicPath("/connexion/oubli")).toBe(true);
+    expect(isPublicPath(RESET_PASSWORD_PATH)).toBe(true);
+  });
+});

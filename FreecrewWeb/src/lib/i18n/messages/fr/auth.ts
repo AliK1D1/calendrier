@@ -27,6 +27,35 @@ export const auth = {
       "Ce compte n'est pas encore confirmé. Demande à l'administrateur de l'app de le confirmer.",
     echec: "La connexion n'a pas abouti. Réessaie.",
   } as Record<string, string>,
+  forgotLink: "Mot de passe oublié ?",
+  reset: {
+    metaTitle: "Mot de passe oublié · Freecrew",
+    title: "Mot de passe oublié",
+    description:
+      "Entre le courriel de ton compte. On t'envoie un lien pour choisir un nouveau mot de passe.",
+    send: "Envoyer le lien",
+    sent: "Si un compte existe avec ce courriel, un lien vient d'être envoyé. Regarde aussi dans tes indésirables. Le lien marche une heure.",
+    back: "Retour à la connexion",
+    newMetaTitle: "Nouveau mot de passe · Freecrew",
+    newTitle: "Nouveau mot de passe",
+    newDescription: "Choisis ton nouveau mot de passe.",
+    newPassword: "Nouveau mot de passe",
+    save: "Enregistrer le mot de passe",
+    done: "C'est fait : ton mot de passe est changé. Utilise-le la prochaine fois que tu te connectes, sur le site comme dans l'app.",
+    goHome: "Aller à l'accueil",
+    expired:
+      "Ce lien a expiré ou a déjà servi. Demande un nouveau lien, puis ouvre-le sur le même appareil.",
+    askAgain: "Demander un nouveau lien",
+    errors: {
+      courriel: "Adresse courriel invalide.",
+      limite: "Trop de demandes en peu de temps. Réessaie dans une heure.",
+      motdepasse:
+        "Mot de passe trop faible : au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.",
+      confirmation: "Les deux mots de passe ne sont pas identiques.",
+      pareil: "Choisis un mot de passe différent de l'ancien.",
+      echec: "Ça n'a pas marché. Réessaie.",
+    } as Record<string, string>,
+  },
   signup: {
     metaTitle: "Créer un compte · Freecrew",
     title: "Créer un compte",

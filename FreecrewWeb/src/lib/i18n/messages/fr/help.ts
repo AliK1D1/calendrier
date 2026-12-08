@@ -40,7 +40,7 @@ export const help = {
     },
     {
       q: "J'ai oublié mon mot de passe.",
-      a: "Écris-nous à partir de l'adresse courriel de ton compte et on va t'aider à retrouver l'accès.",
+      a: "Sur l'écran de connexion, touche « Mot de passe oublié ? » : tu reçois un lien pour en choisir un nouveau. Si le courriel n'arrive pas, écris-nous à partir de l'adresse de ton compte.",
     },
     {
       q: "Comment supprimer mon compte et mes données ?",

@@ -20,6 +20,9 @@ export function isPublicPath(pathname: string): boolean {
   );
 }
 
+/** Page où l'on choisit un nouveau mot de passe (lien « Mot de passe oublié »). */
+export const RESET_PASSWORD_PATH = "/connexion/nouveau";
+
 /** Page d'arrivée par défaut après la connexion. */
 export const DEFAULT_AFTER_LOGIN = "/";
 
@@ -68,6 +71,8 @@ export const ONBOARDING_PATH = "/bienvenue";
 export function afterLoginPath(next: string | null | undefined, onboarded: boolean | null): string {
   const target = safeNextPath(next);
   if (onboarded !== false) return target;
+  // Nouveau mot de passe d'abord : l'accueil viendra à la visite suivante.
+  if (target === RESET_PASSWORD_PATH) return target;
   if (target === ONBOARDING_PATH || target.startsWith(`${ONBOARDING_PATH}?`)) return target;
   return `${ONBOARDING_PATH}?${new URLSearchParams({ next: target }).toString()}`;
 }

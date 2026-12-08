@@ -36,7 +36,7 @@ export const help: Messages["help"] = {
     },
     {
       q: "I forgot my password.",
-      a: "Write to us from your account's email address and we will help you get back in.",
+      a: "On the sign-in screen, tap “Forgot your password?”: you'll get a link to choose a new one. If the email doesn't arrive, write to us from your account's email address.",
     },
     {
       q: "How do I delete my account and my data?",

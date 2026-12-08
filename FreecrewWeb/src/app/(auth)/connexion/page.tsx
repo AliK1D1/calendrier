@@ -105,6 +105,12 @@ export default async function Connexion({ searchParams }: { searchParams: Search
               disabled={!configured}
             />
             <SubmitButton disabled={!configured}>{t.auth.signIn}</SubmitButton>
+            <Link
+              href="/connexion/oubli"
+              className="text-muted-foreground hover:text-foreground self-center underline underline-offset-4"
+            >
+              {t.auth.forgotLink}
+            </Link>
           </form>
 
           <p className="text-muted-foreground text-center text-sm">

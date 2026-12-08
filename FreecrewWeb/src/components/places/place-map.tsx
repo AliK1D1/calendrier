@@ -40,7 +40,7 @@ function textContent(label: string): HTMLElement {
 /**
  * Petite carte Leaflet + tuiles OpenStreetMap. Chargée seulement dans le navigateur (voir
  * place-map-lazy.tsx) : Leaflet touche `window` dès l'import. Sert quand Google Maps n'est
- * pas configuré ou ne charge pas (voir google-place-map.tsx).
+ * pas disponible (pas de WebGL, voir maplibre-place-map.tsx).
  */
 export default function PlaceMap({ points, onPick, className }: PlaceMapProps) {
   const { locale, t } = useI18n();

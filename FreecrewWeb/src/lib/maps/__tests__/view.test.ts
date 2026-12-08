@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { googleMapId, googleMapsBrowserKey, mapView } from "../view";
+import { localizedNameField, mapView, showsPlaceName } from "../view";
 
 describe("mapView", () => {
   it("ne bouge pas sans point", () => {
@@ -40,24 +40,30 @@ describe("mapView", () => {
   });
 });
 
-describe("googleMapsBrowserKey", () => {
-  it("rend null sans clé ou avec une clé vide", () => {
-    expect(googleMapsBrowserKey(undefined)).toBeNull();
-    expect(googleMapsBrowserKey("   ")).toBeNull();
+describe("localizedNameField", () => {
+  it("prend le nom français, puis le nom local", () => {
+    expect(localizedNameField("fr")).toEqual([
+      "coalesce",
+      ["get", "name:fr"],
+      ["get", "name:latin"],
+      ["get", "name"],
+    ]);
   });
 
-  it("enlève les espaces autour", () => {
-    expect(googleMapsBrowserKey(" AIzaTest ")).toBe("AIzaTest");
+  it("prend le nom anglais en anglais", () => {
+    expect(localizedNameField("en")[1]).toEqual(["get", "name:en"]);
   });
 });
 
-describe("googleMapId", () => {
-  it("prend la démo de Google par défaut", () => {
-    expect(googleMapId(undefined)).toBe("DEMO_MAP_ID");
-    expect(googleMapId("")).toBe("DEMO_MAP_ID");
+describe("showsPlaceName", () => {
+  it("reconnaît une étiquette de nom", () => {
+    expect(showsPlaceName(["get", "name:latin"])).toBe(true);
+    expect(showsPlaceName("{name}")).toBe(true);
+    expect(showsPlaceName(["coalesce", ["get", "name"]])).toBe(true);
   });
 
-  it("garde un Map ID fourni", () => {
-    expect(googleMapId(" abc123 ")).toBe("abc123");
+  it("laisse les numéros de route et les couches sans texte", () => {
+    expect(showsPlaceName(["to-string", ["get", "ref"]])).toBe(false);
+    expect(showsPlaceName(undefined)).toBe(false);
   });
 });

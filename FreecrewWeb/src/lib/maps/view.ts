@@ -1,7 +1,9 @@
 /**
- * Choix de la carte et du cadrage, sans dépendre de Leaflet ni de Google (fonctions pures,
- * partagées par les deux cartes de src/components/places/).
+ * Choix de la carte et du cadrage, en fonctions pures partagées par les deux cartes de
+ * src/components/places/ (MapLibre et Leaflet). Seul un type vient de maplibre-gl.
  */
+
+import type { ExpressionSpecification } from "maplibre-gl";
 
 export interface LatLng {
   lat: number;
@@ -51,20 +53,20 @@ export function mapView(points: readonly ViewPoint[]): MapView {
   };
 }
 
-/**
- * Clé publique Google Maps (navigateur) : `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, ou `null` si
- * absente ou vide. Sans clé, la carte reste Leaflet + OpenStreetMap, comme avant.
- */
-export function googleMapsBrowserKey(value: string | undefined): string | null {
-  const key = value?.trim();
-  return key ? key : null;
-}
+/** Style vectoriel OpenFreeMap : gratuit, sans clé ni carte de crédit (données OpenStreetMap). */
+export const OPENFREEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
 
 /**
- * Map ID Google (requis pour les marqueurs « avancés »). `DEMO_MAP_ID` est l'identifiant de
- * démonstration de Google : il marche partout, mais garde le style par défaut.
+ * Nom à afficher sur la carte : le nom dans la langue du site s'il existe dans OpenStreetMap
+ * (« name:fr », « name:en »), sinon le nom local en alphabet latin, comme le style d'origine.
  */
-export function googleMapId(value: string | undefined): string {
-  const id = value?.trim();
-  return id ? id : "DEMO_MAP_ID";
+export function localizedNameField(locale: string): ExpressionSpecification {
+  const lang = locale === "en" ? "en" : "fr";
+  return ["coalesce", ["get", `name:${lang}`], ["get", "name:latin"], ["get", "name"]];
+}
+
+/** Vrai si l'étiquette d'une couche affiche un nom (pas un numéro de route, par exemple). */
+export function showsPlaceName(textField: unknown): boolean {
+  return /"name|\{name/.test(JSON.stringify(textField ?? null));
 }

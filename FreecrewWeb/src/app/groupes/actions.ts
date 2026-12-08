@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, dbErrorMessage, fail, requireUser } from "@/lib/actions";
+import { reportRpcArgs, validateReport } from "@/lib/groups/report";
 import { normalizeInviteCode, validateGroupName, validateUuid } from "@/lib/groups/validation";
 import { validatePlaceId, validatePlaceInput } from "@/lib/places/validation";
 
@@ -143,4 +144,17 @@ export async function supprimerFavori(groupId: unknown, placeId: unknown): Promi
   if (!data?.length) return fail("Seul l'auteur du lieu ou un admin peut le supprimer.");
   refresh(gid.value);
   return { ok: true };
+}
+
+/** Signale un membre du groupe à l'équipe Freecrew (migration 0029). */
+export async function signalerMembre(input: unknown): Promise<ActionResult> {
+  const ctx = await requireUser();
+  if (!ctx.ok) return fail(ctx.error);
+  const report = validateReport(input, ctx.user.id);
+  if (!report.ok) return fail(report.error);
+  const { error } = await ctx.supabase.rpc("report_user", reportRpcArgs(report.value));
+  if (!error) return { ok: true };
+  // Messages de la fonction SQL (raison, doublon, limite) : affichés tels quels.
+  if (["22023", "54000", "P0002"].includes(error.code ?? "")) return fail(error.message);
+  return fail(dbErrorMessage("Signaler", error));
 }

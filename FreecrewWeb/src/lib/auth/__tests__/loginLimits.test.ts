@@ -44,3 +44,16 @@ describe("limites de connexion (revue)", () => {
     expect(clientIp(h({ "x-forwarded-for": "a".repeat(500) }))).toHaveLength(64);
   });
 });
+
+describe("createResetLimiters", () => {
+  it("3 demandes par heure pour un même courriel", async () => {
+    const { allowLoginAttempt, createResetLimiters } = await import("../loginLimits");
+    let now = 0;
+    const l = createResetLimiters(() => now);
+    for (let i = 0; i < 3; i++) expect(allowLoginAttempt(l, "1.2.3.4", "a@b.ca")).toBe(true);
+    expect(allowLoginAttempt(l, "1.2.3.4", "a@b.ca")).toBe(false);
+    expect(allowLoginAttempt(l, "1.2.3.4", "c@d.ca")).toBe(true);
+    now = 60 * 60_000 + 1;
+    expect(allowLoginAttempt(l, "1.2.3.4", "a@b.ca")).toBe(true);
+  });
+});

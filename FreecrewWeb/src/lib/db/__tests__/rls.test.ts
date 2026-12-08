@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0028.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0029.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -146,6 +146,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0026.sql",
       "supabase/migration-0027.sql",
       "supabase/migration-0028.sql",
+      "supabase/migration-0029.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -307,7 +308,7 @@ describe("migrations (supabase/setup.sql)", () => {
     }
   }, 60_000);
 
-  it("s'applique sur une base vide et crée les 19 tables avec RLS activé", async () => {
+  it("s'applique sur une base vide et crée les 20 tables avec RLS activé", async () => {
     const tables = await rows<{ relname: string; relrowsecurity: boolean }>(
       `SELECT c.relname, c.relrowsecurity FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -333,6 +334,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "signup_sources",
       "study_preferences",
       "subscription_events",
+      "user_reports",
     ]);
     expect(tables.every((t) => t.relrowsecurity)).toBe(true);
   });
@@ -3482,5 +3484,90 @@ describe("Panel admin (migration 0028)", () => {
     await rows("DELETE FROM auth.users WHERE id IN ($1, $2)", [A, D]);
     expect(await rows("SELECT * FROM app_admins")).toEqual([]);
     expect(await rows("SELECT * FROM signup_sources")).toEqual([]);
+  });
+});
+
+describe("Signaler un membre (migration 0029)", () => {
+  const report = (
+    uid: string | null,
+    group: string,
+    reported: string,
+    reason = "spam",
+    details = "",
+  ) =>
+    as(uid, async () => {
+      const [r] = await rows<{ id: string }>("SELECT public.report_user($1, $2, $3, $4) AS id", [
+        group,
+        reported,
+        reason,
+        details,
+      ]);
+      return r.id;
+    });
+  const list = (uid: string | null) =>
+    as(uid, async () => {
+      const [r] = await rows<{ d: Record<string, unknown>[] }>(
+        "SELECT public.admin_reports() AS d",
+      );
+      return r.d;
+    });
+
+  it("un membre signale un autre membre ; seuls les admins de Freecrew le lisent", async () => {
+    const g = await createGroup(A, "Gang");
+    await join_(B, g.code);
+    const id = await report(B, g.id, A, "harassment", "  Messages   insultants  ");
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Personne ne lit ni n'écrit la table directement, même pas la personne qui signale.
+    for (const uid of [A, B]) {
+      await expect(as(uid, () => rows("SELECT * FROM user_reports"))).rejects.toThrow();
+    }
+    await expect(
+      as(B, () =>
+        rows(
+          "INSERT INTO user_reports (reporter_id, reported_id, reason) VALUES ($1, $2, 'spam')",
+          [B, A],
+        ),
+      ),
+    ).rejects.toThrow();
+
+    await expect(list(B)).rejects.toThrow(/administrateurs/);
+    await rows("INSERT INTO public.app_admins (user_id) VALUES ($1)", [C]);
+    const seen = await list(C);
+    expect(seen).toEqual([
+      expect.objectContaining({
+        reason: "harassment",
+        details: "Messages insultants",
+        group_name: "Gang",
+        reporter_name: "sam",
+        reported_name: "Ali",
+        reported_total: 1,
+      }),
+    ]);
+    expect(JSON.stringify(seen)).not.toContain("@");
+  });
+
+  it("refuse : soi-même, hors du groupe, raison inconnue, « autre » sans précision, doublon", async () => {
+    const g = await createGroup(A, "Gang");
+    await join_(B, g.code);
+    await expect(report(B, g.id, B)).rejects.toThrow(/toi-même/);
+    await expect(report(C, g.id, A)).rejects.toThrow(/pas partie de ce groupe/);
+    await expect(report(B, g.id, C)).rejects.toThrow(/Cette personne ne fait pas partie/);
+    await expect(report(B, g.id, A, "méchant")).rejects.toThrow(/raison/);
+    await expect(report(B, g.id, A, "other", "   ")).rejects.toThrow(/quelques mots/);
+    await expect(report(B, g.id, A, "spam", "x".repeat(1001))).rejects.toThrow(/trop longues/);
+    await expect(report(null, g.id, A)).rejects.toThrow();
+    await report(B, g.id, A);
+    await expect(report(B, g.id, A, "harassment")).rejects.toThrow(/déjà signalé/);
+  });
+
+  it("le signalement survit au groupe supprimé et disparaît avec les comptes", async () => {
+    const g = await createGroup(A, "Gang");
+    await join_(B, g.code);
+    await report(B, g.id, A);
+    await db.query("DELETE FROM public.groups WHERE id = $1", [g.id]);
+    expect(await rows("SELECT group_id FROM user_reports")).toEqual([{ group_id: null }]);
+    await db.query("DELETE FROM auth.users WHERE id = $1", [A]);
+    expect(await rows("SELECT * FROM user_reports")).toEqual([]);
   });
 });

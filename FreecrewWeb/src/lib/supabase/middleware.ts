@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { isApiPath, isPublicPath } from "@/lib/auth/paths";
+import { isApiPath, isPublicPath, isSelfAuthApiPath } from "@/lib/auth/paths";
 
 import { getSupabaseEnv } from "./env";
 
@@ -55,7 +55,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && isApiPath(pathname)) {
+  if (!user && isApiPath(pathname) && !isSelfAuthApiPath(pathname)) {
     const res = unauthorized();
     for (const cookie of response.cookies.getAll()) res.cookies.set(cookie);
     return res;

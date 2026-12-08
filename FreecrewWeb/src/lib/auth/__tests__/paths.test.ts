@@ -4,7 +4,14 @@ import { afterLoginPath, isApiPath, isPlausibleEmail, isPublicPath, safeNextPath
 
 describe("isPublicPath", () => {
   it("laisse passer l'accueil, /connexion, /inscription et /auth/*", () => {
-    for (const p of ["/", "/a-propos", "/connexion", "/inscription", "/auth/callback", "/auth/deconnexion"]) {
+    for (const p of [
+      "/",
+      "/a-propos",
+      "/connexion",
+      "/inscription",
+      "/auth/callback",
+      "/auth/deconnexion",
+    ]) {
       expect(isPublicPath(p)).toBe(true);
     }
   });
@@ -90,5 +97,27 @@ describe("afterLoginPath", () => {
     expect(afterLoginPath("/bienvenue", false)).toBe("/bienvenue");
     expect(afterLoginPath("https://mechant.com", false)).toBe("/bienvenue?next=%2F");
     expect(afterLoginPath("/.//mechant.com", true)).toBe("/");
+  });
+});
+
+describe("mot de passe oublié", () => {
+  it("le lien de réinitialisation passe avant l'accueil, et /connexion/* est public", async () => {
+    const { afterLoginPath, isPublicPath, RESET_PASSWORD_PATH } = await import("../paths");
+    expect(afterLoginPath(RESET_PASSWORD_PATH, false)).toBe(RESET_PASSWORD_PATH);
+    expect(afterLoginPath(RESET_PASSWORD_PATH, true)).toBe(RESET_PASSWORD_PATH);
+    expect(isPublicPath("/connexion/oubli")).toBe(true);
+    expect(isPublicPath(RESET_PASSWORD_PATH)).toBe(true);
+  });
+});
+
+describe("isSelfAuthApiPath", () => {
+  it("laisse passer l'API de l'app et la connexion des agendas, pas le reste", async () => {
+    const { isSelfAuthApiPath } = await import("../paths");
+    expect(isSelfAuthApiPath("/api/mobile/calendriers")).toBe(true);
+    expect(isSelfAuthApiPath("/api/google/connect")).toBe(true);
+    expect(isSelfAuthApiPath("/api/outlook/callback")).toBe(true);
+    expect(isSelfAuthApiPath("/api/google/sync")).toBe(false);
+    expect(isSelfAuthApiPath("/api/abonnements/sync")).toBe(false);
+    expect(isSelfAuthApiPath("/api/mobile")).toBe(false);
   });
 });

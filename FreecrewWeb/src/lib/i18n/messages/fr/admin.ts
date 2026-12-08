@@ -62,6 +62,15 @@ export const admin = {
     push: "Notifications (app mobile)",
   },
 
+  reportsTitle: "Signalements",
+  reportsHint:
+    "Membres signalés depuis un groupe (règle 1.2 de l'App Store). Réponds dans les 24 heures : écris à la personne, ou supprime le compte dans Supabase s'il le faut.",
+  reportsEmpty: "Aucun signalement.",
+  reportsError: "Signalements indisponibles (migration 0029 pas encore appliquée ?).",
+  reportsBy: (name: string) => `par ${name}`,
+  reportsIn: (group: string) => `dans « ${group} »`,
+  reportsTotal: (n: number) => `${n} signalement${n > 1 ? "s" : ""} en tout`,
+
   recentTitle: "Derniers comptes créés",
   recent: {
     user: "Compte",

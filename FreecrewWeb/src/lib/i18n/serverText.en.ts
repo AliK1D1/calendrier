@@ -6,6 +6,16 @@
 import { ownText } from "./lookup";
 
 export const EN_TEXTS: Record<string, string> = {
+  "Signalement invalide.": "Invalid report.",
+  "Tu ne peux pas te signaler toi-même.": "You can't report yourself.",
+  "Choisis une raison.": "Pick a reason.",
+  "Explique en quelques mots ce qui s'est passé.": "Explain in a few words what happened.",
+  "Les précisions sont trop longues (1000 caractères au maximum).":
+    "The details are too long (1000 characters at most).",
+  "Tu as déjà signalé cette personne aujourd'hui.": "You already reported this person today.",
+  "Trop de signalements aujourd'hui. Réessaie demain.":
+    "Too many reports today. Try again tomorrow.",
+  "Cette personne ne fait pas partie de ce groupe.": "This person isn't part of this group.",
   "Choix invalide.": "Invalid choice.",
   "Agenda invalide.": "Invalid calendar.",
   "Titre d'événement invalide.": "Invalid event title.",

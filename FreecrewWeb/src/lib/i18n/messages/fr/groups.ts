@@ -87,5 +87,22 @@ export const groups = {
   // Lignes d'horaire d'un membre
   busy: "Occupé",
   home: "Maison",
+  report: "Signaler",
+  reportTitle: (name: string) => `Signaler ${name}`,
+  reportIntro:
+    "Ton signalement est envoyé à l'équipe Freecrew, qui le lit et répond dans les 24 heures. La personne ne sait pas qui l'a signalée.",
+  reportReason: "Raison",
+  reportReasons: {
+    harassment: "Harcèlement ou menaces",
+    inappropriate: "Contenu inapproprié",
+    spam: "Spam ou faux compte",
+    other: "Autre",
+  },
+  reportDetails: "Précisions (facultatif)",
+  reportDetailsOther: "Précisions",
+  reportDetailsPlaceholder: "Ce qui s'est passé, dans quel plan…",
+  reportSend: "Envoyer le signalement",
+  reportSent:
+    "Merci, ton signalement a été envoyé. Tu peux aussi quitter le groupe si tu ne veux plus voir cette personne.",
   every: (day: string) => `Chaque ${day}`,
 };

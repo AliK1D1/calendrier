@@ -38,6 +38,17 @@ export function createSignupLimiters(now?: () => number): LoginLimiters {
 }
 
 /** Vrai si la tentative est permise (compte la tentative pour l'IP et pour le courriel). */
+/**
+ * « Mot de passe oublié » : 20 demandes par heure par IP, 3 par heure par courriel (chaque
+ * demande envoie un courriel, et Supabase limite lui-même les envois).
+ */
+export function createResetLimiters(now?: () => number): LoginLimiters {
+  return {
+    perIp: createKeyedLimiter({ limit: 20, windowMs: 60 * MINUTE, now }),
+    perEmail: createKeyedLimiter({ limit: 3, windowMs: 60 * MINUTE, now }),
+  };
+}
+
 export function allowLoginAttempt(limiters: LoginLimiters, ip: string, email: string): boolean {
   const ipOk = limiters.perIp.tryAcquire(ip);
   const emailOk = limiters.perEmail.tryAcquire(email);

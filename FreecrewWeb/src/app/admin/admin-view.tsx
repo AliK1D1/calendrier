@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type AdminDashboard, barHeights, percent, sourceLink } from "@/lib/admin/dashboard";
+import type { AdminReport } from "@/lib/admin/reports";
 import type { Locale } from "@/lib/i18n/config";
 import { dateFnsLocale, formatDay, formatInstantClock } from "@/lib/i18n/format";
 import type { Messages } from "@/lib/i18n/messages";
@@ -38,6 +39,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 /** Contenu du panel admin (sans accès BD : la page lui passe les chiffres). */
 export function AdminView({
   stats,
+  reports,
+  reasons,
   includeTests,
   origin,
   locale,
@@ -45,6 +48,8 @@ export function AdminView({
   now,
 }: {
   stats: AdminDashboard | null;
+  reports: AdminReport[] | null;
+  reasons: Messages["groups"]["reportReasons"];
   includeTests: boolean;
   origin: string;
   locale: Locale;
@@ -62,6 +67,41 @@ export function AdminView({
         <h1 className="titre-page">{ta.title}</h1>
         <p className="text-muted-foreground text-sm">{ta.intro}</p>
       </header>
+
+      <Section title={ta.reportsTitle} hint={ta.reportsHint}>
+        {!reports ? (
+          <p className="text-muted-foreground text-sm">{ta.reportsError}</p>
+        ) : reports.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{ta.reportsEmpty}</p>
+        ) : (
+          <ul className="divide-y">
+            {reports.map((r) => (
+              <li key={r.id} className="flex flex-col gap-1 py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{r.reportedName || "—"}</span>
+                  {r.reportedUsername ? (
+                    <span className="text-muted-foreground">@{r.reportedUsername}</span>
+                  ) : null}
+                  <Badge variant="secondary">{reasons[r.reason]}</Badge>
+                  {r.reportedTotal > 1 ? (
+                    <Badge variant="outline">{ta.reportsTotal(r.reportedTotal)}</Badge>
+                  ) : null}
+                </div>
+                {r.details ? <p className="break-words">{r.details}</p> : null}
+                <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+                  <span>{ago(r.createdAt)}</span>
+                  <span>
+                    {ta.reportsBy(
+                      r.reporterUsername ? `@${r.reporterUsername}` : r.reporterName || "—",
+                    )}
+                  </span>
+                  {r.groupName ? <span>{ta.reportsIn(r.groupName)}</span> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
 
       {!stats ? (
         <p role="alert" className="text-destructive text-sm">

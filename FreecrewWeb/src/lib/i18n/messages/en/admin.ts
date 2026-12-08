@@ -64,6 +64,15 @@ export const admin: Messages["admin"] = {
     push: "Notifications (mobile app)",
   },
 
+  reportsTitle: "Reports",
+  reportsHint:
+    "Members reported from a group (App Store rule 1.2). Respond within 24 hours: write to the person, or delete the account in Supabase if needed.",
+  reportsEmpty: "No reports.",
+  reportsError: "Reports unavailable (migration 0029 not applied yet?).",
+  reportsBy: (name: string) => `by ${name}`,
+  reportsIn: (group: string) => `in “${group}”`,
+  reportsTotal: (n: number) => `${n} report${n > 1 ? "s" : ""} in total`,
+
   recentTitle: "Latest accounts",
   recent: {
     user: "Account",

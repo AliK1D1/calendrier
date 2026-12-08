@@ -3,39 +3,19 @@
 import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, requireUser } from "@/lib/actions";
+import { OUTLOOK_NOT_CONFIGURED, outlookSyncMessage } from "@/lib/connectors/syncMessages";
 import { outlookDeps } from "@/lib/outlook/server";
-import {
-  chooseOutlookCalendar,
-  listOutlookCalendars,
-  type SyncOutcome,
-  syncOutlook,
-} from "@/lib/outlook/service";
+import { chooseOutlookCalendar, listOutlookCalendars, syncOutlook } from "@/lib/outlook/service";
 import { supabaseOutlookStore } from "@/lib/outlook/supabaseStore";
 
-const NOT_CONFIGURED = "Outlook n'est pas encore configuré sur ce site.";
+const NOT_CONFIGURED = OUTLOOK_NOT_CONFIGURED;
+const syncMessage = outlookSyncMessage;
 
 function revalidateSchedule() {
   revalidatePath("/profil");
   revalidatePath("/horaire");
   revalidatePath("/etude");
   revalidatePath("/groupes", "layout");
-}
-
-/** Message affiché après une synchronisation. */
-function syncMessage(r: SyncOutcome): ActionResult & { text?: string } {
-  if (r.status === "synced") {
-    return {
-      ok: true,
-      text: r.truncated
-        ? `Outlook synchronisé (${r.blocks} blocs, les plus proches seulement : il y en avait trop).`
-        : "Outlook synchronisé.",
-    };
-  }
-  if (r.status === "skipped") {
-    if (r.reason === "none") return fail("Outlook n'est pas connecté.");
-    return { ok: true, text: "Déjà à jour : réessaie dans une minute." };
-  }
-  return fail(r.message);
 }
 
 /** Bouton « Actualiser maintenant » (au plus une fois par minute). */

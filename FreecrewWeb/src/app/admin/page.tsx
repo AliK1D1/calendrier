@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { SiteHeader } from "@/components/site-header";
-import { getAdminDashboard, isAppAdmin } from "@/lib/admin/queries";
+import { getAdminDashboard, getAdminReports, isAppAdmin } from "@/lib/admin/queries";
 import { getSiteOrigin } from "@/lib/auth/origin";
 import { getI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -34,9 +34,10 @@ export default async function Admin({
   if (!data.user) redirect("/connexion?next=/admin");
   if (!(await isAppAdmin(supabase))) notFound();
 
-  const [{ locale, t }, stats, origin] = await Promise.all([
+  const [{ locale, t }, stats, reports, origin] = await Promise.all([
     getI18n(),
     getAdminDashboard(supabase, includeTests),
+    getAdminReports(supabase),
     getSiteOrigin(),
   ]);
   return (
@@ -44,6 +45,8 @@ export default async function Admin({
       <SiteHeader />
       <AdminView
         stats={stats}
+        reports={reports}
+        reasons={t.groups.reportReasons}
         includeTests={includeTests}
         origin={origin}
         locale={locale}

@@ -845,6 +845,39 @@ export const signupSources = pgTable(
   ],
 );
 
+/**
+ * Signalements d'un membre de groupe (migration 0029, règle 1.2 de l'App Store). Écrits
+ * seulement par la fonction `report_user` ; lus seulement par les admins de Freecrew
+ * (`admin_reports`). Aucun droit direct pour les gens.
+ */
+export const userReports = pgTable(
+  "user_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporter_id: uuid("reporter_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    reported_id: uuid("reported_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    group_id: uuid("group_id").references(() => groups.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    details: text("details").notNull().default(""),
+    created_at: createdAt(),
+  },
+  (t) => [
+    index("user_reports_created_idx").on(t.created_at),
+    index("user_reports_reporter_idx").on(t.reporter_id, t.created_at),
+    // Mêmes valeurs que REPORT_REASONS (lib/groups/report.ts).
+    check(
+      "user_reports_reason",
+      sql`${t.reason} IN ('harassment', 'inappropriate', 'spam', 'other')`,
+    ),
+    check("user_reports_details_length", sql`length(${t.details}) <= 1000`),
+    check("user_reports_not_self", sql`${t.reporter_id} <> ${t.reported_id}`),
+  ],
+);
+
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PlaceRow = typeof places.$inferSelect;
 export type BusyBlockRow = typeof busyBlocks.$inferSelect;

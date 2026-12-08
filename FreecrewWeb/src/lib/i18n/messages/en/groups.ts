@@ -85,5 +85,22 @@ export const groups: typeof fr = {
   titleHidden: "Title hidden",
   busy: "Busy",
   home: "Home",
+  report: "Report",
+  reportTitle: (name: string) => `Report ${name}`,
+  reportIntro:
+    "Your report goes to the Freecrew team, who read it and reply within 24 hours. The person won't know who reported them.",
+  reportReason: "Reason",
+  reportReasons: {
+    harassment: "Harassment or threats",
+    inappropriate: "Inappropriate content",
+    spam: "Spam or fake account",
+    other: "Other",
+  },
+  reportDetails: "Details (optional)",
+  reportDetailsOther: "Details",
+  reportDetailsPlaceholder: "What happened, in which plan…",
+  reportSend: "Send report",
+  reportSent:
+    "Thanks, your report was sent. You can also leave the group if you no longer want to see this person.",
   every: (day: string) => `Every ${day}`,
 };

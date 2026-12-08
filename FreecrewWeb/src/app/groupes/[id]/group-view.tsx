@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   EyeOff,
+  Flag,
   LogOut,
   MapPin,
   Plus,
@@ -55,6 +56,7 @@ import {
 import { annulerPlan, proposerMoment, repondrePlan } from "../../plans/actions";
 import type { ReplanRequest } from "@/lib/plans/replan";
 import { MeetupFinder } from "./meetup-finder";
+import { ReportDialog } from "./report-dialog";
 import type { ScheduleLine } from "./schedule-lines";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -113,6 +115,7 @@ export function GroupView(props: Props) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [proposeDraft, setProposeDraft] = useState<ProposeDraft | null>(null);
   const [extraPlace, setExtraPlace] = useState<{ id: string; name: string } | null>(null);
+  const [reporting, setReporting] = useState<GroupMember | null>(null);
   const planActions = props.planActions ?? DEFAULT_PLAN_ACTIONS;
   const replan = props.replan ?? null;
   // L'ancien plan n'est proposé à l'annulation qu'une fois.
@@ -436,6 +439,15 @@ export function GroupView(props: Props) {
 
       <FlashMessage message={message} onClose={clearMessage} />
       {confirmDialog}
+      <ReportDialog
+        groupId={groupId}
+        member={reporting}
+        onClose={() => setReporting(null)}
+        onSent={(text) => {
+          setReporting(null);
+          setMessage({ type: "ok", text });
+        }}
+      />
       <section aria-labelledby="membres" className="flex flex-col gap-3">
         <h2 id="membres" className="titre-section scroll-mt-32">
           {tg.membersTitle}
@@ -465,6 +477,17 @@ export function GroupView(props: Props) {
                   }}
                 >
                   <UserMinus /> {tg.remove}
+                </Button>
+              )}
+              {m.userId !== myId && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => setReporting(m)}
+                  aria-label={tg.reportTitle(m.displayName)}
+                >
+                  <Flag /> {tg.report}
                 </Button>
               )}
             </li>

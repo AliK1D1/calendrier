@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/client";
+import { DEFAULT_CENTER, DEFAULT_ZOOM, mapView } from "@/lib/maps/view";
 
 export interface MapPoint {
   id: string;
@@ -36,12 +37,10 @@ function textContent(label: string): HTMLElement {
   return span;
 }
 
-/** Centre par défaut : Montréal. */
-const DEFAULT_CENTER: L.LatLngExpression = [45.5017, -73.5673];
-
 /**
  * Petite carte Leaflet + tuiles OpenStreetMap. Chargée seulement dans le navigateur (voir
- * place-map-lazy.tsx) : Leaflet touche `window` dès l'import.
+ * place-map-lazy.tsx) : Leaflet touche `window` dès l'import. Sert quand Google Maps n'est
+ * pas configuré ou ne charge pas (voir google-place-map.tsx).
  */
 export default function PlaceMap({ points, onPick, className }: PlaceMapProps) {
   const { locale, t } = useI18n();
@@ -58,7 +57,10 @@ export default function PlaceMap({ points, onPick, className }: PlaceMapProps) {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const map = L.map(containerRef.current, { center: DEFAULT_CENTER, zoom: 11 });
+    const map = L.map(containerRef.current, {
+      center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng],
+      zoom: DEFAULT_ZOOM,
+    });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${osmCredit}</a>`,
@@ -88,16 +90,19 @@ export default function PlaceMap({ points, onPick, className }: PlaceMapProps) {
         .bindTooltip(textContent(p.label))
         .addTo(layer);
     }
-    const focus = points.find((p) => p.highlighted);
-    if (focus) {
-      map.setView([focus.lat, focus.lng], Math.max(map.getZoom(), 16));
-    } else if (points.length === 1) {
-      map.setView([points[0].lat, points[0].lng], 15);
-    } else if (points.length > 1) {
-      map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), {
-        padding: [24, 24],
-        maxZoom: 15,
-      });
+    const view = mapView(points);
+    if (view.kind === "focus") {
+      map.setView([view.center.lat, view.center.lng], Math.max(map.getZoom(), view.minZoom));
+    } else if (view.kind === "center") {
+      map.setView([view.center.lat, view.center.lng], view.zoom);
+    } else if (view.kind === "bounds") {
+      map.fitBounds(
+        [
+          [view.south, view.west],
+          [view.north, view.east],
+        ],
+        { padding: [24, 24], maxZoom: view.maxZoom },
+      );
     }
   }, [points]);
 

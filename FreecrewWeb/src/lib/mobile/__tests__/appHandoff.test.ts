@@ -82,6 +82,13 @@ describe("parseCalendarsAction", () => {
       parseCalendarsAction({ action: "subscription.busy", id: ID, countsAsBusy: false }).ok,
     ).toBe(true);
     expect(parseCalendarsAction({ action: "subscription.remove", id: ID }).ok).toBe(true);
+    expect(parseCalendarsAction({ action: "calendars.list", provider: "google" }).ok).toBe(true);
+    expect(
+      parseCalendarsAction({ action: "calendars.choose", provider: "google", ids: ["a", "b"] }).ok,
+    ).toBe(true);
+    expect(
+      parseCalendarsAction({ action: "calendars.choose", provider: "outlook", ids: [] }).ok,
+    ).toBe(true);
   });
 
   it("refuse le reste", () => {
@@ -94,6 +101,9 @@ describe("parseCalendarsAction", () => {
       { action: "subscription.add", url: "x" },
       { action: "subscription.sync", id: "1" },
       { action: "subscription.busy", id: ID },
+      { action: "calendars.choose", provider: "google", ids: [] },
+      { action: "calendars.choose", provider: "outlook", ids: ["a", "b"] },
+      { action: "calendars.choose", provider: "google", ids: [""] },
     ]) {
       expect(parseCalendarsAction(raw).ok).toBe(false);
     }

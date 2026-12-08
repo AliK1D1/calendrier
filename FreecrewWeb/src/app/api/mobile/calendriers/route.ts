@@ -10,13 +10,13 @@ import {
 import { createKeyedLimiter } from "@/lib/geocoding/rateLimiter";
 import { getGoogleConfig } from "@/lib/google/config";
 import { googleDeps } from "@/lib/google/server";
-import { syncGoogle } from "@/lib/google/service";
+import { chooseGoogleCalendars, listGoogleCalendarsFor, syncGoogle } from "@/lib/google/service";
 import { getGoogleStatus, supabaseGoogleStore } from "@/lib/google/supabaseStore";
 import { sealAppTicket } from "@/lib/mobile/appHandoff";
 import { type CalendarsAction, parseCalendarsAction } from "@/lib/mobile/calendarsAction";
 import { getOutlookConfig } from "@/lib/outlook/config";
 import { outlookDeps } from "@/lib/outlook/server";
-import { syncOutlook } from "@/lib/outlook/service";
+import { chooseOutlookCalendar, listOutlookCalendars, syncOutlook } from "@/lib/outlook/service";
 import { getOutlookStatus, supabaseOutlookStore } from "@/lib/outlook/supabaseStore";
 import { SUBSCRIPTION_MAX_PER_USER } from "@/lib/scheduling/subscriptions";
 import { subscriptionDeps } from "@/lib/subscriptions/server";
@@ -38,7 +38,24 @@ export const maxDuration = 60;
 /** Demandes permises par personne et par minute (une synchro fait des appels externes). */
 const limiter = createKeyedLimiter({ limit: 30, windowMs: 60_000 });
 
-type Body = { ok: true; text?: string; url?: string } | { ok: false; error: string };
+/** Un agenda du compte connecté, pour le choix des agendas lus. */
+interface CalendarChoice {
+  id: string;
+  name: string;
+  /** Agenda principal (Google) ou calendrier par défaut (Outlook). */
+  main: boolean;
+}
+
+type Body =
+  | {
+      ok: true;
+      text?: string;
+      url?: string;
+      calendars?: CalendarChoice[];
+      /** Agendas lus en ce moment (vide : ceux par défaut). */
+      current?: string[];
+    }
+  | { ok: false; error: string };
 
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -128,6 +145,42 @@ async function run(
       const deps = outlookDeps(supabase, userId);
       if (!deps) return { ok: false, error: OUTLOOK_NOT_CONFIGURED };
       return outlookSyncMessage(await syncOutlook(deps, { manual: true }));
+    }
+    case "calendars.list": {
+      if (a.provider === "google") {
+        const deps = googleDeps(supabase, userId);
+        if (!deps) return { ok: false, error: GOOGLE_NOT_CONFIGURED };
+        const r = await listGoogleCalendarsFor(deps);
+        if (!r.ok) return { ok: false, error: r.message };
+        return {
+          ok: true,
+          calendars: r.calendars.map((c) => ({ id: c.id, name: c.name, main: c.primary })),
+          current: r.current,
+        };
+      }
+      const deps = outlookDeps(supabase, userId);
+      if (!deps) return { ok: false, error: OUTLOOK_NOT_CONFIGURED };
+      const r = await listOutlookCalendars(deps);
+      if (!r.ok) return { ok: false, error: r.message };
+      return {
+        ok: true,
+        calendars: r.calendars.map((c) => ({ id: c.id, name: c.name, main: c.isDefault })),
+        current: r.current ? [r.current] : [],
+      };
+    }
+    case "calendars.choose": {
+      if (a.provider === "google") {
+        const deps = googleDeps(supabase, userId);
+        if (!deps) return { ok: false, error: GOOGLE_NOT_CONFIGURED };
+        const r = await chooseGoogleCalendars(deps, a.ids);
+        if (!r.ok) return { ok: false, error: r.message };
+        return googleSyncMessage(r.sync);
+      }
+      const deps = outlookDeps(supabase, userId);
+      if (!deps) return { ok: false, error: OUTLOOK_NOT_CONFIGURED };
+      const r = await chooseOutlookCalendar(deps, a.ids[0] ?? null);
+      if (!r.ok) return { ok: false, error: r.message };
+      return outlookSyncMessage(r.sync);
     }
     case "disconnect":
       try {

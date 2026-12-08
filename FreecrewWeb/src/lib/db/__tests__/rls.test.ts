@@ -3488,7 +3488,13 @@ describe("Panel admin (migration 0028)", () => {
 });
 
 describe("Signaler un membre (migration 0029)", () => {
-  const report = (uid: string | null, group: string, reported: string, reason = "spam", details = "") =>
+  const report = (
+    uid: string | null,
+    group: string,
+    reported: string,
+    reason = "spam",
+    details = "",
+  ) =>
     as(uid, async () => {
       const [r] = await rows<{ id: string }>("SELECT public.report_user($1, $2, $3, $4) AS id", [
         group,
@@ -3500,7 +3506,9 @@ describe("Signaler un membre (migration 0029)", () => {
     });
   const list = (uid: string | null) =>
     as(uid, async () => {
-      const [r] = await rows<{ d: Record<string, unknown>[] }>("SELECT public.admin_reports() AS d");
+      const [r] = await rows<{ d: Record<string, unknown>[] }>(
+        "SELECT public.admin_reports() AS d",
+      );
       return r.d;
     });
 
@@ -3516,10 +3524,10 @@ describe("Signaler un membre (migration 0029)", () => {
     }
     await expect(
       as(B, () =>
-        rows("INSERT INTO user_reports (reporter_id, reported_id, reason) VALUES ($1, $2, 'spam')", [
-          B,
-          A,
-        ]),
+        rows(
+          "INSERT INTO user_reports (reporter_id, reported_id, reason) VALUES ($1, $2, 'spam')",
+          [B, A],
+        ),
       ),
     ).rejects.toThrow();
 

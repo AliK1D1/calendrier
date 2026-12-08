@@ -14,20 +14,33 @@ describe("validateReport", () => {
     );
     expect(r).toEqual({
       ok: true,
-      value: { groupId: GROUP, reportedId: OTHER.toLowerCase(), reason: "spam", details: "faux compte" },
+      value: {
+        groupId: GROUP,
+        reportedId: OTHER.toLowerCase(),
+        reason: "spam",
+        details: "faux compte",
+      },
     });
-    if (r.ok) expect(reportRpcArgs(r.value)).toMatchObject({ p_reason: "spam", p_details: "faux compte" });
+    if (r.ok)
+      expect(reportRpcArgs(r.value)).toMatchObject({ p_reason: "spam", p_details: "faux compte" });
   });
 
   it("refuse de se signaler soi-même, une raison inconnue, « autre » sans précision, trop long", () => {
     expect(validateReport({ groupId: GROUP, reportedId: ME, reason: "spam" }, ME).ok).toBe(false);
-    expect(validateReport({ groupId: GROUP, reportedId: OTHER, reason: "toString" }, ME).ok).toBe(false);
-    expect(validateReport({ groupId: GROUP, reportedId: OTHER, reason: "other", details: " " }, ME).ok).toBe(
+    expect(validateReport({ groupId: GROUP, reportedId: OTHER, reason: "toString" }, ME).ok).toBe(
       false,
     );
     expect(
+      validateReport({ groupId: GROUP, reportedId: OTHER, reason: "other", details: " " }, ME).ok,
+    ).toBe(false);
+    expect(
       validateReport(
-        { groupId: GROUP, reportedId: OTHER, reason: "spam", details: "x".repeat(REPORT_DETAILS_MAX + 1) },
+        {
+          groupId: GROUP,
+          reportedId: OTHER,
+          reason: "spam",
+          details: "x".repeat(REPORT_DETAILS_MAX + 1),
+        },
         ME,
       ).ok,
     ).toBe(false);

@@ -53,7 +53,10 @@ export default async function NouveauMotDePasse({ searchParams }: { searchParams
         <CardContent className="flex flex-col gap-6">
           {ok ? (
             <>
-              <p role="status" className="border-success/50 bg-success/10 rounded-md border p-3 text-sm">
+              <p
+                role="status"
+                className="border-success/50 bg-success/10 rounded-md border p-3 text-sm"
+              >
                 {tr.done}
               </p>
               <Link href="/" className="text-center text-sm font-medium underline">

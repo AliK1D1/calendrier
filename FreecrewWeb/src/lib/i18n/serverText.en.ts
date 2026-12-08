@@ -13,7 +13,8 @@ export const EN_TEXTS: Record<string, string> = {
   "Les précisions sont trop longues (1000 caractères au maximum).":
     "The details are too long (1000 characters at most).",
   "Tu as déjà signalé cette personne aujourd'hui.": "You already reported this person today.",
-  "Trop de signalements aujourd'hui. Réessaie demain.": "Too many reports today. Try again tomorrow.",
+  "Trop de signalements aujourd'hui. Réessaie demain.":
+    "Too many reports today. Try again tomorrow.",
   "Cette personne ne fait pas partie de ce groupe.": "This person isn't part of this group.",
   "Choix invalide.": "Invalid choice.",
   "Agenda invalide.": "Invalid calendar.",

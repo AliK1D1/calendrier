@@ -58,7 +58,10 @@ export default async function MotDePasseOublie({ searchParams }: { searchParams:
             </p>
           )}
           {envoye ? (
-            <p role="status" className="border-success/50 bg-success/10 rounded-md border p-3 text-sm">
+            <p
+              role="status"
+              className="border-success/50 bg-success/10 rounded-md border p-3 text-sm"
+            >
               {tr.sent}
             </p>
           ) : (

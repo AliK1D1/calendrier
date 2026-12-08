@@ -60,6 +60,21 @@ export function isApiPath(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+/**
+ * Routes d'API qui vérifient elles-mêmes qui appelle : l'app mobile (jeton « Bearer ») et la
+ * connexion de Google ou d'Outlook lancée depuis l'app (billet chiffré). Le middleware les
+ * laisse passer sans cookie de session ; sans session ni jeton valide, elles refusent.
+ */
+export function isSelfAuthApiPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/mobile/") ||
+    pathname === "/api/google/connect" ||
+    pathname === "/api/google/callback" ||
+    pathname === "/api/outlook/connect" ||
+    pathname === "/api/outlook/callback"
+  );
+}
+
 /** Page d'accueil de première connexion (maison, cégep, mode de transport). */
 export const ONBOARDING_PATH = "/bienvenue";
 

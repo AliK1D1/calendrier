@@ -842,6 +842,36 @@ prévue 16 h 05 ». Rien pour un appel ou un lieu écrit à la main (pas de coor
   `transitRouter.ts` (API), `src/lib/plans/leaveBy.ts` (assemblage et phrases),
   `leaveByQueries.ts` (lectures).
 
+## Carte Google Maps (segment 24, facultatif)
+
+Les cartes des pages **Mes lieux**, **Bienvenue** et **page d'un groupe** utilisent Google Maps
+quand `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` est configurée ; sinon (ou si Google refuse la clé), la
+carte Leaflet + OpenStreetMap d'avant s'affiche, sans erreur. Mêmes gestes : toucher la carte
+ajuste le point, survoler un repère montre son nom. La recherche d'adresses reste Nominatim.
+
+Mise en place (Google Cloud, même projet que `GOOGLE_MAPS_API_KEY`) :
+
+1. **APIs & Services → Library** : activer **Maps JavaScript API**.
+2. **APIs & Services → Credentials → Create credentials → API key**. Ouvrir la nouvelle clé :
+   - _Application restrictions_ : **Websites**, ajouter `https://calendrier-opal.vercel.app/*`,
+     `https://*.vercel.app/*` (aperçus) et `http://localhost:3000/*`.
+   - _API restrictions_ : **Restrict key** → seulement **Maps JavaScript API**.
+   - C'est une clé **publique** (visible dans le navigateur) : les restrictions la protègent.
+     Ne pas réutiliser la clé serveur `GOOGLE_MAPS_API_KEY`.
+3. Vercel → Settings → Environment Variables : `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` = la clé, puis
+   **Redeploy** (la valeur est figée au build).
+4. Facultatif : un **Map ID** (Google Maps Platform → Map management → Create map ID,
+   type JavaScript, « Vector ») dans `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`. Sans lui, la démo de
+   Google (`DEMO_MAP_ID`) sert, avec le style par défaut.
+
+Coût : chaque affichage de carte est un « Dynamic Map load » ; Google en offre un quota
+gratuit chaque mois (voir la page de prix de Google Maps Platform). Mettre une alerte de
+budget dans Billing → Budgets & alerts.
+
+Code : `src/components/places/google-place-map.tsx` (carte Google), `place-map.tsx` (Leaflet),
+`place-map-lazy.tsx` (choix et repli) ; cadrage commun en fonction pure dans
+`src/lib/maps/view.ts` (tests dans `src/lib/maps/__tests__/`).
+
 ## Déploiement (Vercel) et vérification automatique (segment 17)
 
 L'app est en ligne : <https://calendrier-opal.vercel.app>. Le projet Vercel est relié au dépôt
@@ -850,16 +880,18 @@ GitHub : **chaque push sur `main` déploie la production**, chaque PR reçoit un
 
 ### Variables d'environnement (Vercel → projet → Settings → Environment Variables)
 
-| Variable                        | Obligatoire | Valeur                                                                        |
-| ------------------------------- | ----------- | ----------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | oui         | Supabase → Project Settings → API : « Project URL »                           |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | oui         | clé publique : « anon » (`eyJ…`) ou la **publishable key** `sb_publishable_…` |
-| `NEXT_PUBLIC_SITE_URL`          | non         | `https://calendrier-opal.vercel.app` (sinon l'adresse de la requête)          |
-| `ORS_API_KEY`                   | non         | vrais temps de trajet (voir segment 15) ; jamais `NEXT_PUBLIC_`               |
-| `GOOGLE_MAPS_API_KEY`           | non         | transport en commun (voir segment 15) ; jamais `NEXT_PUBLIC_`                 |
-| `MICROSOFT_CLIENT_ID`           | non         | connecteur Outlook (voir « Calendrier Outlook ») ; jamais `NEXT_PUBLIC_`      |
-| `MICROSOFT_CLIENT_SECRET`       | non         | connecteur Outlook ; jamais `NEXT_PUBLIC_`                                    |
-| `OUTLOOK_TOKEN_KEY`             | non         | connecteur Outlook : 32 octets base64 pour chiffrer les jetons                |
+| Variable                          | Obligatoire | Valeur                                                                        |
+| --------------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`        | oui         | Supabase → Project Settings → API : « Project URL »                           |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`   | oui         | clé publique : « anon » (`eyJ…`) ou la **publishable key** `sb_publishable_…` |
+| `NEXT_PUBLIC_SITE_URL`            | non         | `https://calendrier-opal.vercel.app` (sinon l'adresse de la requête)          |
+| `ORS_API_KEY`                     | non         | vrais temps de trajet (voir segment 15) ; jamais `NEXT_PUBLIC_`               |
+| `GOOGLE_MAPS_API_KEY`             | non         | transport en commun (voir segment 15) ; jamais `NEXT_PUBLIC_`                 |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | non         | carte Google Maps (voir segment 24) ; clé publique limitée au site            |
+| `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`  | non         | Map ID Google (facultatif, sinon `DEMO_MAP_ID`)                               |
+| `MICROSOFT_CLIENT_ID`             | non         | connecteur Outlook (voir « Calendrier Outlook ») ; jamais `NEXT_PUBLIC_`      |
+| `MICROSOFT_CLIENT_SECRET`         | non         | connecteur Outlook ; jamais `NEXT_PUBLIC_`                                    |
+| `OUTLOOK_TOKEN_KEY`               | non         | connecteur Outlook : 32 octets base64 pour chiffrer les jetons                |
 
 Jamais la clé `service_role` ni la `secret key` (`sb_secret_…`). Après avoir changé une
 variable : **Deployments → ⋯ → Redeploy** (les `NEXT_PUBLIC_` sont figées au build).
@@ -936,6 +968,7 @@ Une PR dont les tests échouent ne peut alors plus être fusionnée.
 | 17  | Déploiement et CI                 | Fait    |
 | 18  | Bonus (sans courriel/push)        | Fait    |
 | —   | Connecteur Outlook (user story)   | Fait    |
+| 24  | Carte Google Maps (facultatif)    | Fait    |
 
 ## Le cœur : `src/lib/scheduling/`
 

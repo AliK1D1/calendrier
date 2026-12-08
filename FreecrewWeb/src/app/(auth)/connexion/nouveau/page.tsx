@@ -10,6 +10,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/supabase/server";
 
 import { changerMotDePasse } from "./actions";
+import { RecoveryFromHash } from "./recovery-from-hash";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -43,6 +44,7 @@ export default async function NouveauMotDePasse({ searchParams }: { searchParams
       <Link href="/" className="font-display flex items-center gap-2.5 font-bold tracking-tight">
         <LogoMark /> {t.common.appName}
       </Link>
+      {!user && <RecoveryFromHash />}
       <Card>
         <CardHeader>
           <CardTitle role="heading" aria-level={1} className="text-2xl sm:text-[1.75rem]">

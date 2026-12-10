@@ -116,7 +116,7 @@ describe("migrations (supabase/setup.sql)", () => {
     expect(SETUP_SQL).toBe(buildSetupSql(ROOT));
   });
 
-  it("supabase/migration-0002.sql à migration-0029.sql sont à jour (npm run db:setup-sql)", () => {
+  it("supabase/migration-0002.sql à migration-0030.sql sont à jour (npm run db:setup-sql)", () => {
     const separees = buildSeparateMigrations(ROOT);
     expect(Object.keys(separees)).toEqual([
       "supabase/migration-0002.sql",
@@ -147,6 +147,7 @@ describe("migrations (supabase/setup.sql)", () => {
       "supabase/migration-0027.sql",
       "supabase/migration-0028.sql",
       "supabase/migration-0029.sql",
+      "supabase/migration-0030.sql",
     ]);
     for (const [rel, content] of Object.entries(separees)) {
       expect(readFileSync(join(ROOT, rel), "utf8")).toBe(content);
@@ -302,13 +303,13 @@ describe("migrations (supabase/setup.sql)", () => {
       const { rows: policies } = await vide.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM pg_policies WHERE schemaname = 'public'",
       );
-      expect(policies[0].n).toBe(47);
+      expect(policies[0].n).toBe(49);
     } finally {
       await vide.close();
     }
   }, 60_000);
 
-  it("s'applique sur une base vide et crée les 20 tables avec RLS activé", async () => {
+  it("s'applique sur une base vide et crée les 22 tables avec RLS activé", async () => {
     const tables = await rows<{ relname: string; relrowsecurity: boolean }>(
       `SELECT c.relname, c.relrowsecurity FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -327,7 +328,9 @@ describe("migrations (supabase/setup.sql)", () => {
       "meetup_plans",
       "outlook_connections",
       "places",
+      "plan_guests",
       "plan_invitees",
+      "plan_shares",
       "plan_votes",
       "profiles",
       "push_tokens",
@@ -1754,7 +1757,9 @@ describe("Groupes (segment 10) : lieux favoris du groupe", () => {
        WHERE n.nspname = 'public' AND (has_function_privilege('anon', p.oid, 'EXECUTE'))
        ORDER BY 1`,
     );
-    expect(publics).toEqual([]);
+    // Seules exceptions voulues : la carte « moment trouvé » (segment 26, migration 0030),
+    // ouverte sans compte par lien public.
+    expect(publics.map((p) => p.proname)).toEqual(["respond_shared_meetup", "shared_meetup"]);
   });
 });
 

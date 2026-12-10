@@ -3,8 +3,8 @@
  */
 
 /**
- * Pages accessibles sans être connecté : l'accueil, /a-propos, /aide, /connexion, /inscription
- * et /auth/*.
+ * Pages accessibles sans être connecté : l'accueil, /a-propos, /aide, /connexion, /inscription,
+ * /auth/* et les moments partagés /m/<jeton> (segment 26).
  */
 export function isPublicPath(pathname: string): boolean {
   return (
@@ -16,7 +16,8 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/inscription" ||
     pathname.startsWith("/inscription/") ||
     pathname === "/auth" ||
-    pathname.startsWith("/auth/")
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/m/")
   );
 }
 

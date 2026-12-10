@@ -10,6 +10,7 @@ import {
   type PlanView,
   type PlanVoteInput,
 } from "./view";
+import { type GuestRow, type ShareRow, withShareInfo } from "./share";
 import type { Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 
@@ -159,18 +160,46 @@ export async function loadPlans(
     for (const id of missing) if (!names.has(id)) names.set(id, t.formerMember);
   }
 
-  return {
-    ok: true,
-    views: buildPlanViews(rows, invitees.data ?? [], votes.data ?? [], {
-      myId,
-      now,
-      names,
-      groupNames: new Map((groups.data ?? []).map((g) => [g.id, g.name])),
-      placeNames: new Map((places.data ?? []).map((p) => [p.id, p.name])),
-      groupMembers,
-      locale: opts.locale,
-    }),
-  };
+  const views = buildPlanViews(rows, invitees.data ?? [], votes.data ?? [], {
+    myId,
+    now,
+    names,
+    groupNames: new Map((groups.data ?? []).map((g) => [g.id, g.name])),
+    placeNames: new Map((places.data ?? []).map((p) => [p.id, p.name])),
+    groupMembers,
+    locale: opts.locale,
+  });
+  return { ok: true, views: await addShareInfo(supabase, myId, views, ids) };
+}
+
+/**
+ * Segment 26 : lien public et réponses sans compte de chaque plan. Sans la migration 0030
+ * (tables absentes) ou en cas d'erreur, les plans s'affichent quand même, sans ces infos.
+ */
+async function addShareInfo(
+  supabase: SupabaseClient,
+  myId: string,
+  views: PlanView[],
+  ids: string[],
+): Promise<PlanView[]> {
+  if (ids.length === 0) return views;
+  const [shares, guests] = await Promise.all([
+    supabase
+      .from("plan_shares")
+      .select("plan_id, token, shared_by")
+      .in("plan_id", ids)
+      .returns<ShareRow[]>(),
+    supabase
+      .from("plan_guests")
+      .select("plan_id, name")
+      .in("plan_id", ids)
+      .order("created_at", { ascending: true })
+      .returns<GuestRow[]>(),
+  ]);
+  for (const r of [shares, guests]) {
+    if (r.error && !isOutdated(r.error)) console.error("Partages :", r.error.code, r.error.message);
+  }
+  return withShareInfo(views, shares.data ?? [], guests.data ?? [], myId);
 }
 
 /** Nombre de plans qui attendent ma réponse (0 en cas d'erreur : c'est un simple badge). */

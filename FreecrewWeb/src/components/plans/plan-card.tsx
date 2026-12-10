@@ -12,6 +12,7 @@ import {
   Footprints,
   MapPin,
   Repeat,
+  Share2,
   Users,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { LeaveByView } from "@/lib/plans/leaveBy";
 import { replanHref } from "@/lib/plans/replan";
+import { canSharePlan } from "@/lib/plans/share";
 import type { PlanView } from "@/lib/plans/view";
 import { formatInstantDay } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
@@ -66,6 +68,8 @@ interface Props {
   pending: boolean;
   onRespond: (accept: boolean) => void;
   onCancel: () => void;
+  /** Segment 26 : partager le plan par lien (absent : pas de bouton). */
+  onShare?: () => void;
   /** Montrer le nom du groupe (page « Mes plans »). */
   showGroup?: boolean;
 }
@@ -124,7 +128,7 @@ function DateTile({ plan: p, awaiting }: { plan: PlanView; awaiting: boolean }) 
 }
 
 /** Carte d'un plan : quand, où, qui vient, et mes boutons (accepter, refuser, annuler…). */
-export function PlanCard({ plan: p, pending, onRespond, onCancel, showGroup }: Props) {
+export function PlanCard({ plan: p, pending, onRespond, onCancel, onShare, showGroup }: Props) {
   const { t } = useI18n();
   const tp = t.plans;
   const s = status(p, tp.status);
@@ -132,6 +136,8 @@ export function PlanCard({ plan: p, pending, onRespond, onCancel, showGroup }: P
   const awaiting = live && p.invited && !p.isMine && p.myResponse === null;
   const going = live && (p.myResponse === "yes" || p.isMine);
   const series = p.repeatLabel !== null;
+  const shareable = !!onShare && canSharePlan(p);
+  const guests = p.guests ?? [];
   return (
     <li
       className={cn(
@@ -222,6 +228,12 @@ export function PlanCard({ plan: p, pending, onRespond, onCancel, showGroup }: P
               {p.declined.join(", ")}
             </li>
           )}
+          {guests.length > 0 && (
+            <li>
+              <span className="text-success font-medium">{tp.share.guests}</span>{" "}
+              {guests.join(", ")}
+            </li>
+          )}
           {p.waiting.length > 0 && live && (
             <li>
               <span className="text-muted-foreground font-medium">{tp.notYet}</span>{" "}
@@ -279,8 +291,19 @@ export function PlanCard({ plan: p, pending, onRespond, onCancel, showGroup }: P
             {tp.calendarSeriesHint}
           </p>
         )}
-        {(going || (live && p.isMine)) && (
+        {(going || (live && p.isMine) || shareable) && (
           <div className="flex flex-wrap gap-2 pt-1 max-sm:-ml-[3.75rem]">
+            {shareable && (
+              <Button
+                type="button"
+                variant={p.share ? "outline" : "default"}
+                size="sm"
+                disabled={pending}
+                onClick={onShare}
+              >
+                <Share2 /> {tp.share.button}
+              </Button>
+            )}
             {going && (
               <Button asChild variant="outline" size="sm">
                 <a href={`/plans/${p.id}/ics`} download>

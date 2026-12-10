@@ -123,6 +123,62 @@ export const plans: typeof fr = {
     legAt: (name: string, clock: string, stop: string) => `${name} at ${clock}${stop}`,
     then: ", then ",
   },
+  share: {
+    button: "Share",
+    panelTitle: "Share this plan",
+    panelHint:
+      "Paste the link in your group chat (Messenger, iMessage, Snap…). Your friends see the plan and answer “I'm in”, even without an account.",
+    preparing: "Getting the link…",
+    copy: "Copy link",
+    copied: "Link copied! Paste it in your group chat.",
+    copyFailed: "Couldn't copy: select the link and copy it.",
+    shareNative: "Share…",
+    viewImage: "View image",
+    stop: "Stop sharing",
+    confirmStop: (title: string) =>
+      `Stop sharing “${title}”? The link will stop working and answers without an account will be deleted.`,
+    stopped: "Sharing stopped: the link no longer works.",
+    close: "Close",
+    sharedBadge: "Shared by link",
+    guests: "Without an account:",
+    message: (title: string, when: string, where: string, url: string) =>
+      `Let's meet? ${title} · ${when} · ${where}. Tell me if you're in: ${url}`,
+    metaTitle: (title: string) => `${title} · Freecrew`,
+    metaDescription: (when: string, where: string) =>
+      `${when} · ${where}. Answer “I'm in” in one tap, no account needed.`,
+    invitedBy: (name: string, group: string) => `${name} invites you (group “${group}”)`,
+    invitedByGroup: (group: string) => `Invitation from the group “${group}”`,
+    going: (n: number) =>
+      n === 0
+        ? "Nobody has answered yet."
+        : n === 1
+          ? "1 person is going"
+          : `${n} people are going`,
+    alsoThere: "Also coming:",
+    yourName: "Your first name",
+    namePlaceholder: "e.g. Lea",
+    namePublic: "Your first name will be visible to people who have the link.",
+    imIn: "I'm in!",
+    sending: "Sending…",
+    youreIn: (name: string) => `Got it, ${name}: you're on the list!`,
+    rename: "Change my name",
+    save: "Save",
+    cantGo: "I can't make it after all",
+    removed: "Your answer was removed.",
+    cancelled: "This plan was cancelled.",
+    past: "This plan is over.",
+    notFound: "This link no longer works",
+    notFoundBody: "The plan may have been removed, or sharing was stopped.",
+    memberHint: "You're in this group: answer directly in My plans.",
+    openPlans: "Open My plans",
+    ctaTitle: "Find your next free time together",
+    ctaBody:
+      "Freecrew compares your schedules (classes, job, travel) and tells you when the whole crew is free. Free.",
+    ctaSignup: "Create my account",
+    ctaLearn: "Discover Freecrew",
+    imageCta: "Tell us if you're in",
+    imageFoot: "Found with Freecrew",
+  },
   propose: {
     repeatChoices: {
       none: "Just once",

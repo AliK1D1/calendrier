@@ -90,6 +90,10 @@ export interface PlanView {
   going: { id: string; name: string }[];
   /** Plan « à revoir » : quelqu'un qui y va a maintenant autre chose à ce moment-là. */
   review?: PlanReviewView;
+  /** Segment 26 : lien public du plan (`null` : pas partagé). */
+  share?: { token: string; canStop: boolean } | null;
+  /** Segment 26 : prénoms des personnes sans compte qui ont dit « Je suis là ». */
+  guests?: string[];
 }
 
 /** Plan « à revoir », en mots (sérialisable). */

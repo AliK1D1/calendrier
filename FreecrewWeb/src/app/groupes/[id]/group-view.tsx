@@ -53,7 +53,13 @@ import {
   retirerMembre,
   supprimerFavori,
 } from "../actions";
-import { annulerPlan, proposerMoment, repondrePlan } from "../../plans/actions";
+import {
+  annulerPlan,
+  arreterPartage,
+  partagerPlan,
+  proposerMoment,
+  repondrePlan,
+} from "../../plans/actions";
 import type { ReplanRequest } from "@/lib/plans/replan";
 import { MeetupFinder } from "./meetup-finder";
 import { ReportDialog } from "./report-dialog";
@@ -88,7 +94,12 @@ interface Props {
   freeNowSearch?: Parameters<typeof FreeNow>[0]["search"];
 }
 
-const DEFAULT_PLAN_ACTIONS: PlanActions = { repondre: repondrePlan, annuler: annulerPlan };
+const DEFAULT_PLAN_ACTIONS: PlanActions = {
+  repondre: repondrePlan,
+  annuler: annulerPlan,
+  partager: partagerPlan,
+  arreterPartage,
+};
 
 type Result = { ok: true } | { ok: false; error: string };
 

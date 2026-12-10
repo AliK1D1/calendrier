@@ -6,9 +6,14 @@ import { type PlanActions, PlanList } from "@/components/plans/plan-list";
 import type { PlanView } from "@/lib/plans/view";
 import { useI18n } from "@/lib/i18n/client";
 
-import { annulerPlan, repondrePlan } from "./plans/actions";
+import { annulerPlan, arreterPartage, partagerPlan, repondrePlan } from "./plans/actions";
 
-const ACTIONS: PlanActions = { repondre: repondrePlan, annuler: annulerPlan };
+const ACTIONS: PlanActions = {
+  repondre: repondrePlan,
+  annuler: annulerPlan,
+  partager: partagerPlan,
+  arreterPartage,
+};
 
 /** Accueil : plans à répondre, puis mes prochains plans (le reste est dans l'onglet Plans). */
 export function HomePlans({

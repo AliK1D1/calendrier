@@ -449,6 +449,52 @@ export const planVotes = pgTable(
 );
 
 /**
+ * Segment 26 : carte « moment trouvé ». Lien public d'un plan (`/m/<token>`), à coller dans la
+ * conversation de groupe. Créé par `share_meetup` (une personne invitée au plan), effacé par
+ * `stop_sharing_meetup`. Les membres du groupe voient si le plan est partagé (RLS, migration
+ * 0030) ; les visiteurs passent seulement par `shared_meetup(token)`.
+ */
+export const planShares = pgTable(
+  "plan_shares",
+  {
+    plan_id: uuid("plan_id")
+      .primaryKey()
+      .references(() => meetupPlans.id, { onDelete: "cascade" }),
+    token: text("token").notNull(),
+    shared_by: uuid("shared_by")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    created_at: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("plan_shares_token_key").on(t.token),
+    check("plan_shares_token_format", sql`${t.token} ~ '^[0-9a-f]{16}$'`),
+  ],
+);
+
+/**
+ * Segment 26 : « Je suis là » d'une personne sans compte, venue par le lien public d'un plan.
+ * `guest_key` : clé gardée dans un témoin du navigateur pour changer d'avis ; jamais lisible
+ * par l'app (droits par colonne). 30 réponses au plus par plan (`respond_shared_meetup`).
+ */
+export const planGuests = pgTable(
+  "plan_guests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plan_id: uuid("plan_id")
+      .notNull()
+      .references(() => meetupPlans.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    guest_key: uuid("guest_key").notNull().defaultRandom(),
+    created_at: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("plan_guests_plan_key").on(t.plan_id, t.guest_key),
+    check("plan_guests_name_length", sql`length(${t.name}) between 1 and 40`),
+  ],
+);
+
+/**
  * Examen ou travail à remettre (segment 13). Visible et modifiable **seulement** par son
  * propriétaire (RLS, migration 0011). `estimated_hours` nul : défaut selon `difficulty`
  * (3 h, 5 h, 8 h). Limites : 100 échéances par personne, date dans l'année qui vient

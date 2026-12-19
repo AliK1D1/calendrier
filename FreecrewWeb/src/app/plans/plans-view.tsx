@@ -7,10 +7,15 @@ import Link from "next/link";
 import { type PlanActions, PlanList } from "@/components/plans/plan-list";
 import { groupPlans, type PlanView } from "@/lib/plans/view";
 
-import { annulerPlan, repondrePlan } from "./actions";
+import { annulerPlan, arreterPartage, partagerPlan, repondrePlan } from "./actions";
 import { useI18n } from "@/lib/i18n/client";
 
-const DEFAULT_ACTIONS: PlanActions = { repondre: repondrePlan, annuler: annulerPlan };
+const DEFAULT_ACTIONS: PlanActions = {
+  repondre: repondrePlan,
+  annuler: annulerPlan,
+  partager: partagerPlan,
+  arreterPartage,
+};
 
 /** Contenu de « Mes plans » (actions remplaçables pour une page de démonstration). */
 export function PlansView({

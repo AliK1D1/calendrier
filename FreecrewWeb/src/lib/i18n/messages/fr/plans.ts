@@ -126,6 +126,63 @@ export const plans = {
     legAt: (name: string, clock: string, stop: string) => `${name} à ${clock}${stop}`,
     then: ", puis ",
   },
+  share: {
+    button: "Partager",
+    panelTitle: "Partager ce moment",
+    panelHint:
+      "Colle le lien dans ta conversation de groupe (Messenger, iMessage, Snap…). Tes amis voient le moment et répondent « Je suis là », même sans compte.",
+    preparing: "Préparation du lien…",
+    copy: "Copier le lien",
+    copied: "Lien copié ! Colle-le dans ta conversation de groupe.",
+    copyFailed: "Impossible de copier : sélectionne le lien et copie-le.",
+    shareNative: "Partager…",
+    viewImage: "Voir l'image",
+    stop: "Arrêter le partage",
+    confirmStop: (title: string) =>
+      `Arrêter le partage de « ${title} » ? Le lien ne marchera plus et les réponses sans compte seront effacées.`,
+    stopped: "Partage arrêté : le lien ne marche plus.",
+    close: "Fermer",
+    sharedBadge: "Partagé par lien",
+    guests: "Sans compte :",
+    message: (title: string, when: string, where: string, url: string) =>
+      `On se voit ? ${title} · ${when} · ${where}. Dis-moi si t'es là : ${url}`,
+    // Page publique /m/<token>
+    metaTitle: (title: string) => `${title} · Freecrew`,
+    metaDescription: (when: string, where: string) =>
+      `${when} · ${where}. Réponds « Je suis là » en un clic, sans compte.`,
+    invitedBy: (name: string, group: string) => `${name} t'invite (groupe « ${group} »)`,
+    invitedByGroup: (group: string) => `Invitation du groupe « ${group} »`,
+    going: (n: number) =>
+      n === 0
+        ? "Personne n'a encore répondu."
+        : n === 1
+          ? "1 personne y va"
+          : `${n} personnes y vont`,
+    alsoThere: "Aussi là :",
+    yourName: "Ton prénom",
+    namePlaceholder: "ex. Léa",
+    namePublic: "Ton prénom sera visible par les personnes qui ont le lien.",
+    imIn: "Je suis là !",
+    sending: "Envoi…",
+    youreIn: (name: string) => `C'est noté, ${name} : t'es sur la liste !`,
+    rename: "Changer mon prénom",
+    save: "Enregistrer",
+    cantGo: "Finalement, je ne peux pas",
+    removed: "Ta réponse est retirée.",
+    cancelled: "Ce moment a été annulé.",
+    past: "Ce moment est passé.",
+    notFound: "Ce lien ne marche plus",
+    notFoundBody: "Le moment a peut-être été retiré, ou la personne a arrêté le partage.",
+    memberHint: "Tu fais partie de ce groupe : réponds directement dans Mes plans.",
+    openPlans: "Ouvrir Mes plans",
+    ctaTitle: "Trouvez vos prochains moments libres",
+    ctaBody:
+      "Freecrew compare vos horaires (cours, job, trajets) et vous dit quand toute la gang est libre. Gratuit.",
+    ctaSignup: "Créer mon compte",
+    ctaLearn: "Découvrir Freecrew",
+    imageCta: "Dis si t'es là",
+    imageFoot: "Trouvé avec Freecrew",
+  },
   propose: {
     repeatChoices: {
       none: "Une seule fois",

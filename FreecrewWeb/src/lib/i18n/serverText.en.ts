@@ -6,6 +6,22 @@
 import { ownText } from "./lookup";
 
 export const EN_TEXTS: Record<string, string> = {
+  "Seules les personnes invitées à ce plan peuvent le partager.":
+    "Only people invited to this plan can share it.",
+  "Ce plan est annulé.": "This plan is cancelled.",
+  "Un plan qui se répète ne peut pas être partagé par lien.":
+    "A repeating plan can't be shared by link.",
+  "Ce moment est déjà passé.": "This plan is already over.",
+  "Seules la personne qui a proposé ce plan et celle qui l'a partagé peuvent arrêter le partage.":
+    "Only the person who suggested this plan and the one who shared it can stop sharing.",
+  "Ce lien ne marche plus.": "This link no longer works.",
+  "Écris ton prénom.": "Write your first name.",
+  "Ton prénom est trop long (40 caractères au maximum).":
+    "Your first name is too long (40 characters at most).",
+  "Ton prénom contient des caractères invalides.": "Your first name has invalid characters.",
+  "Ce moment a déjà 30 réponses sans compte : c'est le maximum.":
+    "This plan already has 30 answers without an account: that's the maximum.",
+  "Le partage n'a pas fonctionné. Réessaie.": "Sharing didn't work. Try again.",
   "Signalement invalide.": "Invalid report.",
   "Tu ne peux pas te signaler toi-même.": "You can't report yourself.",
   "Choisis une raison.": "Pick a reason.",

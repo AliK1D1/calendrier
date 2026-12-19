@@ -11,6 +11,8 @@ describe("isPublicPath", () => {
       "/inscription",
       "/auth/callback",
       "/auth/deconnexion",
+      "/m/0123456789abcdef",
+      "/m/0123456789abcdef/image",
     ]) {
       expect(isPublicPath(p)).toBe(true);
     }
@@ -27,6 +29,8 @@ describe("isPublicPath", () => {
       "/a-propos/x",
       "/a-proposx",
       "/authx",
+      "/m",
+      "/mes-plans",
     ]) {
       expect(isPublicPath(p)).toBe(false);
     }

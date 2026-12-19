@@ -7,6 +7,7 @@ import { type Flash, FlashMessage } from "@/components/flash-message";
 import type { PlanView } from "@/lib/plans/view";
 
 import { PlanCard } from "./plan-card";
+import { SharePanel, type ShareTarget } from "./share-panel";
 import { useI18n } from "@/lib/i18n/client";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -15,6 +16,12 @@ type Result = { ok: true } | { ok: false; error: string };
 export interface PlanActions {
   repondre: (planId: unknown, accept: unknown, groupId?: unknown) => Promise<Result>;
   annuler: (planId: unknown, groupId?: unknown) => Promise<Result>;
+  /** Segment 26 : lien public du plan (absent : pas de bouton « Partager »). */
+  partager?: (
+    planId: unknown,
+    groupId?: unknown,
+  ) => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
+  arreterPartage?: (planId: unknown, groupId?: unknown) => Promise<Result>;
 }
 
 /** Liste de plans avec les boutons de réponse ; messages en bas de l'écran. */
@@ -34,6 +41,42 @@ export function PlanList({
   const [message, setMessage] = useState<Flash>(null);
   const clear = useCallback(() => setMessage(null), []);
   const { confirm, confirmDialog } = useConfirm();
+  const [sharing, setSharing] = useState<(ShareTarget & { plan: PlanView }) | null>(null);
+
+  function share(p: PlanView) {
+    const partager = actions.partager;
+    if (!partager) return;
+    setMessage(null);
+    setBusyId(p.id);
+    startTransition(async () => {
+      const r = await partager(p.id, p.groupId);
+      setBusyId(null);
+      if (!r.ok) {
+        setMessage({ type: "erreur", text: r.error });
+        return;
+      }
+      const day = p.dayLabel.charAt(0).toUpperCase() + p.dayLabel.slice(1);
+      setSharing({
+        plan: p,
+        title: p.title,
+        url: r.url,
+        message: tp.share.message(p.title, `${day}, ${p.timeLabel}`, p.where, r.url),
+        canStop: p.share?.canStop ?? true,
+      });
+    });
+  }
+
+  async function stopSharing() {
+    const target = sharing;
+    const stop = actions.arreterPartage;
+    if (!target || !stop) return;
+    setSharing(null);
+    const yes = await confirm({
+      message: tp.share.confirmStop(target.title),
+      action: tp.share.stop,
+    });
+    if (yes) run(target.plan.id, () => stop(target.plan.id, target.plan.groupId), tp.share.stopped);
+  }
 
   function run(id: string, action: () => Promise<Result>, ok: string) {
     setMessage(null);
@@ -67,6 +110,7 @@ export function PlanList({
                     : tp.declinedMsg(p.title),
               )
             }
+            onShare={actions.partager ? () => share(p) : undefined}
             onCancel={async () => {
               const series = p.repeatLabel !== null;
               const yes = await confirm({
@@ -84,6 +128,7 @@ export function PlanList({
           />
         ))}
       </ul>
+      <SharePanel target={sharing} onClose={() => setSharing(null)} onStop={stopSharing} />
       <FlashMessage message={message} onClose={clear} />
       {confirmDialog}
     </>

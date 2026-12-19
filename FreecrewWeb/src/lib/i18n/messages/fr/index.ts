@@ -12,6 +12,7 @@ import { profile } from "./profile";
 import { about } from "./about";
 import { help } from "./help";
 import { admin } from "./admin";
+import { sunday } from "./sunday";
 
 /** Textes en français (Québec), la langue par défaut. Chaque domaine a son fichier. */
 export const fr = {
@@ -29,6 +30,7 @@ export const fr = {
   about,
   help,
   admin,
+  sunday,
 };
 
 export type Messages = typeof fr;

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr-CA"><head><meta charset="utf-8"><title>Reel Freecrew</title>
+<style>
+@font-face{font-family:Brico;src:url(assets/BricolageGrotesque-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Brico;src:url(assets/BricolageGrotesque-Bold.ttf);font-weight:700}
+@font-face{font-family:Inst;src:url(assets/InstrumentSans-Regular.ttf);font-weight:400}
+@font-face{font-family:Inst;src:url(assets/InstrumentSans-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Inst;src:url(assets/InstrumentSans-Bold.ttf);font-weight:700}
+@font-face{font-family:Hand;src:url(assets/Caveat-Bold.ttf);font-weight:700}
+:root{--bleu:#2C5FA9;--nuit:#14233F;--ciel:#8FB4EE;--vert:#1F8F5F;--glace:#EEF3FB;--brume:#F3F6FB;--encre:#1F2A3D;--ardoise:#56627A;--cours:#7B8DB0;--fuchsia:#B3338A;--ambre:#E8A127}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+body{font-family:Inst,'Noto Color Emoji',sans-serif;color:var(--encre)}
+.emo{font-family:'Noto Color Emoji'}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--brume)}
+.scene{position:absolute;inset:0;overflow:hidden}
+.abs{position:absolute}
+
+#stage{background:#fff}#band{position:absolute;left:0;right:0;top:280px;height:320px;background:#fff;z-index:7;border-bottom:2px solid #F0F0F3}
+#sb{position:absolute;left:0;right:0;top:0;height:90px;display:flex;justify-content:space-between;align-items:center;padding:0 60px;font:600 38px Inst;color:#111;z-index:6;background:#F7F7F9}
+#hd{position:absolute;left:0;right:0;top:90px;height:190px;background:#F7F7F9;border-bottom:2px solid #E3E3E8;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#hd .back{position:absolute;left:40px;top:60px;font:400 64px Inst;color:#2C7BF6}
+.avs{display:flex}
+.av{width:78px;height:78px;border-radius:50%;border:4px solid #F7F7F9;display:flex;align-items:center;justify-content:center;color:#fff;font:700 34px Brico;margin-left:-20px}
+.avs .av:first-child{margin-left:0}
+#hd b{font:600 34px Inst;color:#111}
+#msgs{position:absolute;left:0;right:0;top:600px;bottom:150px;overflow:hidden}#inner{padding:0 34px 24px}
+.m{display:flex;flex-direction:column;align-items:flex-start;padding-top:14px;transform-origin:left bottom}
+.m.me{align-items:flex-end;transform-origin:right bottom}
+.m .who{font:500 34px Inst;color:#8A8A92;margin:6px 0 4px 26px}
+.m .b{max-width:800px;background:#E9E9EB;color:#111;border-radius:44px;padding:22px 34px;font:400 58px/1.22 Inst,'Noto Color Emoji'}
+.m.me .b{background:#2C7BF6;color:#fff}
+.m .rx{font:400 44px 'Noto Color Emoji';margin:-18px 10px 0 0;background:#fff;border-radius:30px;padding:0 8px;box-shadow:0 2px 6px rgba(0,0,0,.15);z-index:2}
+.sep{text-align:center;font:800 50px Brico;color:#E0245E;padding:30px 0 10px}
+.seen{text-align:right;font:500 32px Inst;color:#8A8A92;padding:6px 14px 0}
+.typing .b{display:flex;gap:12px;padding:30px 36px}
+.typing i{width:18px;height:18px;border-radius:50%;background:#9A9AA2;display:block}
+#bar{position:absolute;left:0;right:0;bottom:0;height:150px;background:#F7F7F9;border-top:2px solid #E3E3E8;display:flex;align-items:center;padding:0 34px;gap:22px;z-index:5}
+#bar .plus{width:70px;height:70px;border-radius:50%;background:#E3E3E8;color:#8A8A92;font:400 56px/70px Inst;text-align:center}
+#bar .in{flex:1;height:80px;border:2px solid #D0D0D6;border-radius:40px;font:400 38px/76px Inst;color:#A0A0A8;padding:0 30px}
+#pov{position:absolute;left:30px;right:30px;top:310px;z-index:8;text-align:center;white-space:nowrap}
+#pov span{display:inline;background:#fff;color:#000;font:800 68px/1.34 Brico,'Noto Color Emoji';padding:8px 22px;border-radius:18px;-webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#tease{position:absolute;right:60px;z-index:8;font:700 76px Hand,'Noto Color Emoji';color:#E0245E;transform:rotate(-6deg);text-shadow:0 3px 0 #fff,0 -3px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff}
+#big{position:absolute;left:0;right:0;top:1748px;text-align:center;font:400 130px 'Noto Color Emoji';z-index:9;opacity:0}
+</style><style>
+#ac{position:absolute;left:70px;right:70px;z-index:40;opacity:0;font-family:Inst}
+#ac .n{background:#fff;border-radius:44px;padding:30px 36px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+#ac .hd{display:flex;align-items:center;gap:18px;font:700 34px Inst;color:#56627A}
+#ac .ic{width:64px;height:64px;border-radius:16px;background:#2C5FA9;color:#fff;font:800 40px Brico;display:flex;align-items:center;justify-content:center}
+#ac .t{font:800 60px/1.15 Brico,'Noto Color Emoji';color:#14233F;margin-top:16px}
+#ac .s{font:700 46px/1.25 Inst,'Noto Color Emoji';color:#1F8F5F;margin-top:10px}
+#ac .k{display:inline-block;font:700 30px Inst;color:#1F8F5F;letter-spacing:2px;border:4px solid #1F8F5F;border-radius:20px;padding:4px 16px;margin-top:14px}
+#ac .alab{font:700 80px Hand,'Noto Color Emoji';color:#FFE45C;text-align:center;margin-bottom:24px;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+</style></head><body><div id="stage">
+<div id="sb"><span>16:20</span><span>▂▄▆ ▮</span></div>
+<div id="hd"><div class="back">‹</div><div class="avs"><div class="av" style="background:#B3338A">M</div><div class="av" style="background:#2C5FA9">S</div><div class="av" style="background:#1F8F5F">L</div></div><b>La gang 🥂 ›</b></div>
+<div id="band"></div><div id="msgs"><div id="inner"><div class="m me" data-t="0.0"><div class="b">le 31 prochain, on le planifie MAINTENANT</div></div><div class="m" data-t="1.5"><div class="who">Maya</div><div class="b">t'es malade 😂</div></div><div class="m" data-t="3.0"><div class="who">Léo</div><div class="b">cette année on a fini à 2&nbsp;sur&nbsp;4…</div></div><div class="m" data-t="4.5"><div class="who">Sam</div><div class="b">ok fine, mets-le dans Freecrew</div></div></div></div>
+<div id="bar"><div class="plus">+</div><div class="in">Message</div></div>
+<div id="pov"><span>POV : t'organises déjà<br>le 31 de l'an prochain</span></div>
+<div id="tease" style="top:505px">spoiler : ça marche 👀</div>
+<div id="big"></div>
+<div id="dim" style="position:absolute;inset:0;background:rgba(10,18,40,.72);z-index:39;opacity:0"></div><div id="ac" style="top:720px"><div class="alab">Réservé 👇</div><div class="n"><div class="hd"><div class="ic">F</div>Freecrew · La gang</div><div class="k">MOMENT TROUVÉ</div><div class="t">Ven. 31 déc. 2027 · 20&nbsp;h</div><div class="s">✅ 4/4 libres</div></div></div></div><script>const TE=1.6,BIG=99;
+const $=s=>document.querySelector(s);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,s,d)=>clamp((t-s)/d);
+const back=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const ms=[...document.querySelectorAll('[data-t]')];
+window.render=function(t){
+  ms.forEach(m=>{const s=+m.dataset.t,e=m.dataset.e?+m.dataset.e:1e9;const on=t>=s&&t<e;m.style.display=on?'':'none';
+    if(on){const k=s<=0?1:P(t,s,.22);m.style.transform=`scale(${.6+.4*back(k)})`;m.style.opacity=clamp(k*3)}});
+  const box=$('#msgs'),inn=$('#inner'); const off=Math.min(0,box.clientHeight-inn.scrollHeight); const prev=window._off??off; const o=prev+(off-prev)*1; inn.style.transform=`translateY(${o}px)`;
+  const te=$('#tease'); const k=P(t,TE,.3); te.style.opacity=clamp(k*3); te.style.transform=`rotate(-6deg) scale(${.6+.4*back(k)})`;
+  const g=$('#big'); const kb=P(t,BIG,.25); g.style.opacity=clamp(kb*3); g.style.transform=`scale(${.4+.6*back(kb)}) rotate(${-8+4*Math.sin(t*6)}deg)`;
+};
+window.render(0);</script><script>(function(){const r=window.render;window.render=function(t){r(t);const e=document.getElementById('ac');const k=Math.min(1,Math.max(0,(t-6.3)/.3));e.style.opacity=Math.min(1,k*3);document.getElementById('dim').style.opacity=Math.min(1,k*2);const te=document.getElementById('tease');if(te&&t>=6.3)te.style.opacity=0;e.style.transform=`translateY(${(1-k)*120}px) scale(${.9+.1*k})`}})();</script></body></html>

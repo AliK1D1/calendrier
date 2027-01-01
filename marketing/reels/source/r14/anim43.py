@@ -93,7 +93,7 @@ TOP_CSS=r"""
 #tease{left:0;right:0;top:365px;text-align:center;color:#fff;font-size:76px;--ink:#2A0303}
 """
 TOP_JS=r"""
-const T=[1.0,4.6,8.2],E=99;
+const T=[-0.5,4.6,8.2],E=99;
 const cs=[...document.querySelectorAll('.card')],ns=[...document.querySelectorAll('.note')];
 window.render=function(t){
   flash(t,[1.0,4.6,8.2]);

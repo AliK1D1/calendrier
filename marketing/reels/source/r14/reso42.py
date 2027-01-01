@@ -16,7 +16,7 @@ CSS=r"""
 JS=r"""
 const $=s=>document.querySelector(s);const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));const P=(t,s,d)=>clamp((t-s)/d);
 const eo=x=>1-Math.pow(1-x,3);const back=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
-const L=[0.15,2.9,5.5,8.0],R=[1.3,4.1,6.7,9.2],H=10.4;
+const L=[-0.4,2.9,5.5,8.0],R=[1.3,4.1,6.7,9.2],H=10.4;
 const cf=[...document.querySelectorAll('.cf')];
 window.render=function(t){
  cf.forEach((c,i)=>{const y=((t*(60+i*7)+i*137)%1750)+300;c.style.transform=`translate(0,${y}px) rotate(${t*(90+i*13)}deg)`});

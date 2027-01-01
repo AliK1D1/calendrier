@@ -73,7 +73,7 @@ function endScene(t,E){const e=$('#end');e.style.display=t>=E?'':'none';e.style.
  [...document.querySelectorAll('#pills span')].forEach((s,i)=>pop(s,t,E+1.5+i*.12,.3,.4));pop($('#url'),t,E+1.9,.3,.7);
  const b=P(t,E+2.3,.3);$('#bio').style.opacity=b;$('#bio').style.transform=`translateY(${-10*Math.abs(Math.sin(Math.max(0,t-E-2.6)*4))}px) rotate(-3deg)`}
 
-const T=[1.0,4.6,8.2],E=99;
+const T=[-0.5,4.6,8.2],E=99;
 const cs=[...document.querySelectorAll('.card')],ns=[...document.querySelectorAll('.note')];
 window.render=function(t){
   flash(t,[1.0,4.6,8.2]);
@@ -85,4 +85,4 @@ window.render=function(t){
   pop($('#tease'),t,2.0,.3,.6,-3); $('#tease').style.display=t<8.2?'':'none';
   endScene(t,E);
 };
-window.render(0);</script><script>(function(){const r=window.render;window.render=function(t){r(t);const e=document.getElementById('ac');const k=Math.min(1,Math.max(0,(t-10.4)/.3));e.style.opacity=Math.min(1,k*3);document.getElementById('dim').style.opacity=Math.min(1,k*2);const te=document.getElementById('tease');if(te&&t>=10.4)te.style.opacity=0;e.style.transform=`translateY(${(1-k)*120}px) scale(${.9+.1*k})`}})();</script></body></html>
+window.render(0);</script><script>(function(){const r=window.render;window.render=function(t){r(t);const e=document.getElementById('ac');const k=Math.min(1,Math.max(0,(t-10.4)/.3));e.style.opacity=Math.min(1,k*3);document.getElementById('dim').style.opacity=Math.min(1,k*2);const te=document.getElementById('tease');if(te&&t>=10.4)te.style.opacity=0;e.style.transform=`translateY(${(1-k)*120}px) scale(${.9+.1*k})`}})();</script><script>(function(){const r=window.render;window.render=function(t){r(t);const n=document.querySelectorAll('.note')[2];if(t>=10.4)n.style.display='none';}})();</script></body></html>
